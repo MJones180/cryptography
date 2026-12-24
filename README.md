@@ -1,0 +1,17 @@
+# Cryptography visualizer
+
+Step-by-step, interactive explanations of the main cryptography algorithms: RSA, Diffie–Hellman, elliptic curves, AES, SHA-256, lattices (ML-KEM), hash-based signatures and error-correcting codes. Written in plain TypeScript with no UI framework.
+
+```sh
+npm install
+npm run dev     # open the printed URL
+npm test        # checks the crypto code, including SHA-256 and AES against Node's
+npm run build   # type-check and bundle into dist/
+```
+
+- `src/crypto/`: the algorithms, with no display code
+- `src/viz/`: one file per picture; add a new one to `src/viz/index.ts`
+- `src/pages.ts`: the start, other-algorithms and comparison pages
+- `src/ui.ts`: shared controls and SVG helpers
+
+RSA, Diffie–Hellman, curves, lattices and codes use toy-sized numbers. AES-128 and SHA-256 are the real algorithms, but nothing here is safe for protecting data.

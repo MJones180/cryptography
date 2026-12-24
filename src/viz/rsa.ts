@@ -1,0 +1,114 @@
+import { gcd, modPow, powSteps, sup } from "../crypto/math";
+import { rsaKey } from "../crypto/rsa";
+import { board, dot, el, select, slider, svg, tag, type Viz } from "../ui";
+
+export const rsa: Viz = {
+  id: "rsa",
+  name: "RSA",
+  group: "Used everywhere",
+  job: "Encryption and signatures",
+  quick: "RSA is built on prime factorization. Multiplying two primes takes an instant, but splitting the product back into those primes is practically impossible when they are huge. Anyone can lock a message with the product; only someone who knows the two primes can unlock it.",
+  facts: {
+    used: "Everywhere, mostly for signatures on websites and software. New systems often pick elliptic curves instead.",
+    lock: "Prime factorization: given n = p × q, find p and q.",
+    quantum: "Broken by a large quantum computer.",
+  },
+  more: [
+    { title: "How big are the real numbers?", text: "Real RSA uses primes of about 308 digits each, so n has 617 digits (2048 bits). The largest RSA challenge number factored publicly had 250 digits, and it took about 2,700 years of processor time." },
+    { title: "What real RSA adds", text: "Random padding, called OAEP for encryption and PSS for signatures. Without it, the same message always gives the same ciphertext, so an attacker could guess messages and check them." },
+    { title: "Signing is the same trick reversed", text: "Use the private key first and the public key second. Only the owner can produce the signature, but anybody can check it." },
+    { title: "Why not use it for everything?", text: "It is slow and only handles short messages. In practice RSA proves identity or protects a small key, and AES encrypts the actual data." },
+  ],
+  mount(ctx) {
+    const primes = select(ctx, "Secret primes p and q", {
+      "3,11": "3 and 11", "5,11": "5 and 11", "7,11": "7 and 11", "7,13": "7 and 13", "11,13": "11 and 13",
+    }, "7,11", () => {
+      msg.setMax(key().n - 1);
+      redraw();
+    });
+    const key = () => {
+      const [p, q] = primes.value.split(",").map(Number);
+      return rsaKey(p, q);
+    };
+    const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 9 }, () => redraw());
+
+    const ring = (w: number, dir: "encrypt" | "decrypt") => {
+      const { n, e } = key();
+      const m = msg.value;
+      const c = modPow(m, e, n);
+      const h = Math.min(w, 520);
+      const [cx, cy, R] = [w / 2, h / 2, h / 2 - 32];
+      const at = (i: number): [number, number] => {
+        const a = (i / n) * 2 * Math.PI - Math.PI / 2;
+        return [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+      };
+      const arc = (i: number, j: number, cls: string, bow = 0) => {
+        const [[x1, y1], [x2, y2]] = [at(i), at(j)];
+        return `<path d="M${x1} ${y1}Q${(x1 + x2) / 2 - (y2 - y1) * bow} ${(y1 + y2) / 2 + (x2 - x1) * bow} ${x2} ${y2}" class="${cls}"/>`;
+      };
+      let s = "";
+      for (let i = 0; i < n; i++) s += arc(i, modPow(i, e, n), "faint");
+      for (let i = 0; i < n; i++) s += dot(...at(i), 3.5, "node", `${i} encrypts to ${modPow(i, e, n)}`);
+      if (c !== m) s += dir === "encrypt" ? arc(m, c, "stroke public arrow", 0.12) : arc(c, m, "stroke secret arrow", 0.12);
+      const [[mx, my], [kx, ky]] = [at(m), at(c)];
+      s += dot(kx, ky, 9, "fill public") + dot(mx, my, 9, "fill result");
+      s += tag(mx, my, c === m ? `m = c = ${m}` : `message ${m}`, w, my > cy);
+      if (c !== m) s += tag(kx, ky, `ciphertext ${c}`, w, ky > cy);
+      ctx.stage.innerHTML = svg(w, h, `Ring of ${n} numbers. ${m} encrypts to ${c}.`, s);
+    };
+
+    /** The numbers 1..n in p rows of q, so n is visibly p times q. */
+    const grid = (mark: (v: number) => string, caption: string) => {
+      const { q, n } = key();
+      const box = el("div", "numbers");
+      box.style.gridTemplateColumns = `repeat(${q}, 1fr)`;
+      for (let v = 1; v <= n; v++) box.append(el("span", mark(v), String(v)));
+      ctx.stage.replaceChildren(box, el("p", "caption", caption));
+    };
+
+    const redraw = ctx.onDraw((w) => {
+      const { p, q, n, phi, e, d } = key();
+      const m = msg.value;
+      const c = modPow(m, e, n);
+      const wraps = (e * d - 1) / phi;
+      msg.show(ctx.step >= 7);
+      const tries = [2, 3, 5, 7, 11, 13].filter((t) => t <= p);
+
+      if (ctx.step === 1) ctx.stage.replaceChildren(board([[`p = ${p}`, "secret"], [`q = ${q}`, "secret"]], "Two primes, kept secret"));
+      if (ctx.step === 2) grid(() => "", `${p} rows of ${q} make ${n} squares. Only the total, ${n}, is made public.`);
+      if (ctx.step === 3)
+        ctx.stage.replaceChildren(board(
+          tries.map((t): [string, ("result" | "")?] => n % t ? [`${n} ÷ ${t} = ${Math.floor(n / t)} remainder ${n % t}  ✗`] : [`${n} ÷ ${t} = ${n / t} exactly  ✓`, "result"]),
+          `Found after ${tries.length} ${tries.length === 1 ? "try" : "tries"}. For a real 617-digit n, no known method would finish in the age of the universe.`,
+        ));
+      if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
+      if (ctx.step === 5) ctx.stage.replaceChildren(board([[`public key`], [`n = ${n}`, "public"], [`e = ${e}`, "public"]], "Post this anywhere"));
+      if (ctx.step === 6) ctx.stage.replaceChildren(board([[`${e} × d = (a multiple of ${phi}) + 1`], [`${e} × ${d} = ${wraps} × ${phi} + 1`], [`d = ${d}`, "secret"]], "The private key"));
+      if (ctx.step === 7) ring(w, "encrypt");
+      if (ctx.step === 8) ring(w, "decrypt");
+      if (ctx.step === 9)
+        ctx.stage.replaceChildren(board([[`Spy sees n = ${n}, e = ${e}, c = ${c}`, "public"], [`needs d`], [`↳ needs ${phi} = (p − 1)(q − 1)`], ["↳ needs p and q", "secret"], [`↳ must factor ${n}`]], "Every known route ends at factoring"));
+
+      return [
+        { title: "Pick two secret primes", quick: "A prime divides evenly only by 1 and itself. These two are the whole secret.", math: [`p = ${p},  q = ${q}`],
+          detail: ["The person who wants to receive messages, call them Alice, picks two prime numbers at random and tells nobody.", "Everything else in RSA is worked out from these two numbers. Anyone who learns them can read every message."] },
+        { title: "Multiply them", quick: "The product n becomes public. This is the easy direction.", math: [`n = p × q = ${p} × ${q} = ${n}`],
+          detail: ["Multiplication is quick at any size: a computer multiplies two 308-digit primes in well under a millisecond.", `Alice publishes n = ${n}, but not the ${p} and ${q} that made it.`] },
+        { title: "Notice how hard it is to undo", quick: "Going from n back to p and q is prime factorization. This is the lock.", math: [`${n} = ? × ?`, `Trying primes in turn: ${tries.join(", ")}`],
+          detail: [`To undo step 2 you have to hunt for a number that divides ${n} evenly. With a number this small you find it at once.`, "Each extra digit makes the search harder. Clever methods beat trying every prime, but even they are hopeless at 617 digits. That gap between easy multiplying and hard factoring is all that protects RSA."] },
+        { title: "Compute a secret helper number", quick: `Count the numbers up to ${n} that share no factor with it. Knowing p and q makes this instant.`, math: [`φ = (p − 1) × (q − 1) = ${p - 1} × ${q - 1} = ${phi}`],
+          detail: ["This count is written φ, the Greek letter phi. It matters because exponents repeat in a cycle tied to φ, and step 6 uses that cycle to build an undo button.", "Without p and q, finding φ is exactly as hard as factoring n. So φ stays secret too."] },
+        { title: "Choose the public exponent", quick: `Pick a small number e that shares no factor with ${phi}.`, math: [`e = ${e}`, `Public key: (n = ${n}, e = ${e})`],
+          detail: [`Here the smallest odd choice that works is ${e}. If e shared a factor with φ, step 6 would have no answer.`, "Real systems nearly always use e = 65,537. It isn't secret."] },
+        { title: "Work out the private exponent", quick: "Find d, the number that undoes e.", math: [`Need e × d to leave remainder 1 when divided by ${phi}`, `${e} × ${d} = ${e * d} = ${wraps} × ${phi} + 1`, `Private key: d = ${d}`],
+          detail: [`You can find it by hand: try 1 × ${phi} + 1, 2 × ${phi} + 1, and so on until one divides evenly by ${e}. That happens at ${wraps} × ${phi} + 1 = ${e * d}, and ${e * d} ÷ ${e} = ${d}. Computers use a faster method, the extended Euclidean algorithm.`, "This step needs φ, which needs p and q. That is why only Alice can do it."] },
+        { title: "Encrypt with the public key", quick: `Raise the message to the power e and keep the remainder after dividing by ${n}.`, math: [`c = ${m}${sup(e)} mod ${n} = ${c}`, ...powSteps(m, e, n)],
+          detail: ["“mod” means “the remainder after dividing by”. For example, 17 mod 5 = 2.", "Bob turns his message into a number m and uses only Alice's public values. The ring shows every possible message; the faint lines show where each one lands, with no visible pattern.", ...(c === m ? ["This particular message encrypts to itself. Every RSA key has a few of these; with real sizes and padding you never meet one."] : [])] },
+        { title: "Decrypt with the private key", quick: "Raise the ciphertext to the power d. The original message comes back.", math: [`m = ${c}${sup(d)} mod ${n} = ${modPow(c, d, n)}`, ...powSteps(c, d, n)],
+          detail: [`Encrypting and then decrypting raises m to the power e × d = ${e * d}. Step 6 chose d so that this is ${wraps} full cycles of ${phi} plus 1. The full cycles cancel out, leaving m to the power 1, which is m.`] },
+        { title: "See why a spy is stuck", quick: "The spy has n, e and the ciphertext, but reading it leads back to factoring.", math: [`${c} → needs d → needs φ → needs p and q → must factor ${n}`],
+          detail: ["No one has proved that factoring is the only way in, but almost 50 years of attempts haven't found a better one for properly padded RSA.", "A big enough quantum computer would change that. Shor's algorithm factors quickly, which is why the quantum-safe methods in the menu exist."] },
+      ];
+    });
+  },
+};

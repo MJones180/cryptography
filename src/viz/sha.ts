@@ -1,0 +1,106 @@
+import { pad, sha256, toBits, toHex, utf8 } from "../crypto/sha256";
+import { board, el, slider, textInput, type Viz } from "../ui";
+
+const REGS = "abcdefgh";
+const word = (v: number) => v.toString(16).padStart(8, "0");
+/** Keep to one 64-byte block so every step fits on screen. */
+const bytes = (s: string) => utf8(s).slice(0, 55);
+
+export const sha: Viz = {
+  id: "sha-256",
+  name: "SHA-256",
+  group: "Used everywhere",
+  job: "Fingerprinting data",
+  noSecrets: true,
+  quick: "A hash function boils any input down to a 256-bit fingerprint. The same input always gives the same fingerprint, the smallest change gives a completely different one, and you can't work backwards. There is no key and nothing to decrypt.",
+  facts: {
+    used: "Everywhere: website certificates, software downloads, Bitcoin, backups, and inside nearly every signature.",
+    lock: "One-way scrambling. No one knows how to find an input for a given fingerprint, or two inputs that share one.",
+    quantum: "Holds up with plenty of margin.",
+  },
+  more: [
+    { title: "Is it encryption?", text: "No. Encryption can be undone with a key. A hash can't be undone at all: a whole film and a single letter both give 32 bytes, so most of the information is gone." },
+    { title: "What it's for", text: "Checking that a file hasn't changed, signing a short fingerprint in place of a long document, and linking blocks in a blockchain." },
+    { title: "Don't use it alone for passwords", text: "It is so fast that attackers can try billions of guesses a second. Password storage uses deliberately slow functions such as Argon2 or bcrypt." },
+    { title: "Relatives", text: "SHA-512 is a wider version. SHA-3 is a newer, different design kept as an alternative. MD5 and SHA-1 are older and broken: people have made different files with the same hash." },
+  ],
+  mount(ctx) {
+    const a = textInput(ctx, "Input", "Hello, world", 50, () => redraw());
+    const b = textInput(ctx, "Second input, to compare", "Hello, World", 50, () => redraw());
+    const rounds = slider(ctx, { label: "Rounds completed", min: 0, max: 64, value: 5, play: 160 }, () => redraw());
+
+    const registers = (now: number[], before?: number[]) => {
+      const box = el("div", "registers");
+      now.forEach((v, i) => box.append(el("b", "", REGS[i]), el("span", before && (i === 0 || i === 4) ? "result" : "", word(v))));
+      return box;
+    };
+
+    const redraw = ctx.onDraw(() => {
+      const at = ctx.step;
+      rounds.show(at === 5);
+      b.closest<HTMLElement>(".field")!.hidden = at !== 7;
+      const [ma, mb] = [bytes(a.value), bytes(b.value)];
+      const block = pad(ma);
+      const trace: number[][] = [];
+      const [ha, hb] = [sha256(ma, 64, (r) => trace.push(r)), sha256(mb)];
+      const [ba, bb] = [toBits(ha), toBits(hb)];
+      const changed = ba.filter((v, i) => v !== bb[i]).length;
+      const r = rounds.value;
+      const last = trace[64];
+
+      if (at === 1) {
+        const box = el("div", "letters");
+        ma.forEach((v) => {
+          const c = el("div");
+          c.append(el("b", "", v > 32 && v < 127 ? String.fromCharCode(v) : v === 32 ? "space" : "·"), el("span", "", toHex([v])));
+          box.append(c);
+        });
+        ctx.stage.replaceChildren(box);
+      }
+      if (at === 2) {
+        const box = el("div", "bytes");
+        block.forEach((v, i) => box.append(el("span", i < ma.length ? "public" : i === ma.length ? "result" : i >= 56 ? "length" : "", toHex([v]))));
+        const key = el("p", "caption swatches");
+        key.append(el("span", "public", "message"), el("span", "result", "end marker"), el("span", "", "zeros"), el("span", "length", "length"));
+        ctx.stage.replaceChildren(box, key);
+      }
+      if (at === 3) ctx.stage.replaceChildren(registers(trace[0]));
+      if (at === 4) {
+        const pair = el("div", "pair");
+        for (const [title, regs, prev] of [["Before", trace[0], undefined], ["After round 1", trace[1], trace[0]]] as const) {
+          const fig = el("figure");
+          fig.append(el("figcaption", "", title), registers(regs, prev));
+          pair.append(fig);
+        }
+        ctx.stage.replaceChildren(pair);
+      }
+      if (at === 5) ctx.stage.replaceChildren(registers(trace[r], r ? trace[r - 1] : undefined));
+      if (at === 6) ctx.stage.replaceChildren(board([[toHex(ha.slice(0, 16)), "result"], [toHex(ha.slice(16)), "result"]], "The finished 256-bit hash"));
+      if (at === 7) {
+        const grid = el("div", "bits");
+        ba.forEach((v, i) => grid.append(el("span", v !== bb[i] ? "result" : "", String(v))));
+        ctx.stage.replaceChildren(grid);
+      }
+      if (at === 8) ctx.stage.replaceChildren(board([["input A ↘   input B ↓   input C ↙"], ["one hash", "public"], ["↑ which one was it?"]], "Endless inputs share each output, so there is no way back"));
+
+      return [
+        { title: "Turn the text into bytes", quick: "Each character becomes a number, written here as two hex digits.", math: [`${ma.length} bytes = ${ma.length * 8} bits`],
+          detail: ["Hex digits count 0–9 then a–f, so two of them cover 0 to 255. Files, images and video are already bytes and skip this step."] },
+        { title: "Pad to a full block", quick: "Add an end marker, then zeros, then the message length, to reach exactly 64 bytes.", math: [`${ma.length} message + 1 marker + ${55 - ma.length} zeros + 8 length = 64 bytes`],
+          detail: ["SHA-256 works on 64-byte blocks. Including the length ensures that two different messages never pad to the same block. A long file becomes many blocks, processed one after another."] },
+        { title: "Set eight starting values", quick: "They are fixed, public and the same for everyone.", math: [`a = ${word(trace[0][0])}, from the square root of 2`],
+          detail: ["Each is 32 bits taken from the square root of one of the first eight primes. Using such ordinary numbers shows that the designers didn't hide a trick in them."] },
+        { title: "Run one mixing round", quick: "Shift every value down one place, and mix in 4 bytes of the message to make a new a and e.", math: [`b, c, d take the old a, b, c`, `f, g, h take the old e, f, g`, `new a = ${word(trace[1][0])}`, `new e = ${word(trace[1][4])}`],
+          detail: ["The highlighted values are new; the others only moved. The new values come from rotating bits, adding, and choosing bits from one value depending on another.", "Adding discards anything beyond 32 bits, so information is lost along the way."] },
+        { title: "Repeat 64 times", quick: "Press Play. By the end every message bit has influenced every value.", math: [`After round ${r}: a = ${word(trace[r][0])}, e = ${word(trace[r][4])}`],
+          detail: ["The first 16 rounds use the block's 16 pieces directly. The other 48 use new pieces blended from earlier ones, so each byte is used many times."] },
+        { title: "Add the starting values back", quick: "Add step 3's values to the final ones and join the eight results.", math: [`a: ${word(last[0])} + ${word(trace[0][0])} → ${toHex(ha.slice(0, 4))}`, toHex(ha)],
+          detail: ["Rounds alone could be run backwards. Adding the start back in breaks that, and it is what makes the function one-way.", "With more blocks, this result becomes the starting point for the next one."] },
+        { title: "Change one letter", quick: "Highlighted bits differ between the two inputs' hashes. About half always do.", math: [`${changed} of 256 bits differ (${Math.round((changed / 256) * 100)}%)`, `First:  ${toHex(ha).slice(0, 16)}…`, `Second: ${toHex(hb).slice(0, 16)}…`],
+          detail: ["Half is what you'd expect from two unrelated random results. So a near miss gives no hint that you're close to the right input."] },
+        { title: "See why it can't be undone", quick: "All you can do is guess an input, hash it and compare.", math: ["Find an input for a given hash: about 2^256 tries", "Find any two inputs with the same hash: about 2^128 tries"],
+          detail: ["Guessing does work if the input is short or common, such as a weak password. The function is only as hard to reverse as its input is to guess."] },
+      ];
+    });
+  },
+};
