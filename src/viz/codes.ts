@@ -1,5 +1,6 @@
+import { mcDecrypt, mcEncrypt, SCRAMBLED, TIDY } from "../crypto/mceliece";
 import { CHECKS, encode, locateError, syndrome } from "../crypto/hamming";
-import { board, select, svg, text, type Viz } from "../ui";
+import { el, select, svg, text, type Viz } from "../ui";
 
 const NAMES = ["d1", "d2", "d3", "d4", "p1", "p2", "p3"];
 
@@ -27,6 +28,7 @@ export const codes: Viz = {
       return [`m${s}`, s];
     }));
     const msg = select(ctx, "Message (4 bits)", options, "m1011", () => redraw());
+    const spot = select(ctx, "Bit that Bob damages", { p0: "1st", p1: "2nd", p2: "3rd", p3: "4th", p4: "5th", p5: "6th", p6: "7th" }, "p4", () => redraw());
     const errors = new Set<number>([2]);
     const flip = (target: EventTarget | null) => {
       const bit = (target as Element).closest("[data-bit]")?.getAttribute("data-bit");
@@ -44,6 +46,7 @@ export const codes: Viz = {
 
     const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
+      spot.show(at === 7);
       const sent = encode([...msg.value.slice(1)].map(Number));
       const got = sent.map((b, i) => (errors.has(i) ? b ^ 1 : b));
       const syn = syndrome(got);
@@ -72,7 +75,31 @@ export const codes: Viz = {
         const labels: [number, number, string][] = [[...pos(-30, 5), "middle"], [...pos(30, 5), "middle"], [...pos(0, 97), "middle"]];
         labels.forEach(([x, y, a], i) => (s += text(x, y, checks[i] ? "✗ odd" : "✓ even", "tag", a)));
       }
-      if (at === 7) ctx.stage.replaceChildren(board([["tidy code", "secret"], ["↓ scramble"], ["random-looking code", "public"], ["↓ sender adds message + errors"], ["ciphertext", "public"], ["↓ unscramble and repair"], ["message", "result"]], "McEliece encryption"));
+      const damage = +spot.value.slice(1);
+      const { word, sent: cipher } = mcEncrypt(sent.slice(0, 4), damage);
+      const alice = mcDecrypt(cipher);
+      if (at === 7) {
+        const code = (title: string, role: string, rows: number[][]) => {
+          const fig = el("figure");
+          const cells = el("div", "code");
+          rows.flat().forEach((b) => cells.append(el("span", b ? role : "", String(b))));
+          fig.append(el("figcaption", "", title), cells);
+          return fig;
+        };
+        const pair = el("div", "pair");
+        pair.append(code("Private: tidy code", "secret", TIDY), code("Public: scrambled", "public", SCRAMBLED));
+        const rows = el("div", "bitrows");
+        const row = (label: string, bits: number[], cls: (i: number) => string) => {
+          rows.append(el("b", "", label));
+          for (let i = 0; i < 7; i++) rows.append(i < bits.length ? el("span", cls(i), String(bits[i])) : el("i"));
+        };
+        row("Bob encodes", word, () => "");
+        row("Bob damages", cipher, (i) => (i === damage ? "secret" : "public"));
+        row("Alice unscrambles", alice.unscrambled, (i) => (i === alice.at ? "secret" : ""));
+        row("Alice repairs", alice.repaired, (i) => (i === alice.at ? "result" : ""));
+        row("Message", alice.message, () => "result");
+        ctx.stage.replaceChildren(pair, rows);
+      }
       else ctx.stage.innerHTML = svg(w, h, "Three overlapping circles with seven bits", s).replace('role="img"', 'role="group"');
 
       const [d1, d2, d3, d4] = sent;
@@ -89,8 +116,8 @@ export const codes: Viz = {
           detail: ["Try flipping different single bits. Each gives its own pattern of broken circles, seven patterns for seven bits."] },
         { title: "Flip it back", quick: ok ? "The original message is recovered." : "With too many errors, the repair picks the wrong bit.", math: [`Repaired: ${fixed.join(" ")}`, ok ? "✓ Matches what was sent" : "✗ Doesn't match what was sent"],
           detail: ["This code repairs one error. Add a second flip and it confidently “repairs” the wrong bit. Bigger codes handle more."] },
-        { title: "Make it encryption", quick: "Hide the tidy structure, and only you can do the repair.", math: ["Private: the tidy code and how it was scrambled", "Public: the scrambled code"],
-          detail: ["Alice scrambles a large code so that it looks random and publishes it. Bob encodes his message with it and adds as many errors as the code can handle.", "Alice unscrambles and repairs as above. A spy sees a random-looking code with dozens of errors, and the best known approach is little better than guessing where they are."] },
+        { title: "Make it encryption", quick: "Hide the tidy structure, and only you can do the repair.", math: [`Bob sends ${cipher.join(" ")}`, `Alice recovers ${alice.message.join(" ")}`],
+          detail: ["To encode, Bob adds together the public rows picked out by the 1s in his message. An even total gives 0 and an odd total gives 1.", "Alice makes the public code by mixing the rows of her tidy one and shuffling its columns. Only she knows how, so only she can put the bits back in the order where the circle check works.", "Alice scrambles a large code so that it looks random and publishes it. Bob encodes his message with it and adds as many errors as the code can handle.", "Alice unscrambles and repairs as above. A spy sees a random-looking code with dozens of errors, and the best known approach is little better than guessing where they are."] },
       ];
     });
   },

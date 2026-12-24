@@ -179,6 +179,23 @@ svg .big { font: 700 26px var(--display); } svg .mid { font-size: 18px; }
 .need dt { font-weight: 700; } .need dd { margin: 0; font-weight: 500; }
 .need .yes { background: #DDF3EA; } .need .no { background: #FFE9DF; }
 
+.ladder { display: grid; grid-template-columns: auto 1fr 1.25fr; gap: 10px; align-items: center; }
+.ladder b { font: 700 18px/1.2 var(--display); } .ladder b:nth-child(-n+3) { text-align: center; }
+.ladder span { padding: 12px 8px; border-radius: 14px; background: var(--c); color: var(--dark-2); text-align: center; font: 600 17px/1.3 var(--mono); }
+.ladder .locked { background: none; outline: 2px dashed var(--node); outline-offset: -2px; color: var(--ink); }
+.sum { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 6px 10px; align-items: center; }
+.sum b { font: 700 17px/1.2 var(--display); text-align: center; }
+.sum span { padding: 8px 2px; border-radius: 10px; background: var(--c, var(--soft)); text-align: center; font: 600 16px var(--mono); } .sum .result { color: var(--dark-2); }
+.bins { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.bins div { min-height: 92px; padding: 8px 10px; border-radius: 14px; background: var(--c, var(--soft)); font-size: 16px; line-height: 1.3; overflow-wrap: anywhere; } .bins .result { color: var(--dark-2); }
+.bins :is(b, span, strong) { display: block; } .bins b { font: 700 18px var(--mono); }
+.code { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+:is(.code, .bitrows) span { display: grid; place-items: center; border-radius: 6px; background: var(--c, var(--soft)); font: 600 16px var(--mono); } .code span { aspect-ratio: 1; }
+:is(.code, .bitrows) [class] { color: var(--dark-2); } :is(.code, .bitrows) [class=""] { color: var(--ink); }
+.bitrows { display: grid; grid-template-columns: auto repeat(7, 1fr); gap: 6px; margin-top: 24px; align-items: center; } .bitrows span { min-height: 34px; } .bitrows b { padding-right: 8px; font: 700 16px/1.2 var(--display); }
+.who.two { grid-template-columns: 1fr 1fr; } .who.two p { overflow-wrap: anywhere; }
+.paints i { display: block; height: 52px; margin-top: 12px; border-radius: 14px; box-shadow: inset 0 0 0 1px #00364D33; } .paints p { font: 500 16px/1.3 "Roboto Variable", sans-serif; }
+
 /* Entrance motion, only on a step change */
 .fresh .stroke { stroke-dasharray: 1600; animation: draw .8s ease-out; }
 .fresh .thin { animation: none; stroke-dasharray: none; }
@@ -301,6 +318,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .matrix span { min-width: 27px; font-size: 15px; } .matrix p { font-size: 15px; }
   .bar { flex-wrap: wrap; gap: 14px; } .dots { order: -1; width: 100%; gap: 5px; } .dots button { width: 32px; height: 32px; font-size: 15px; } .bar .button { flex: 1; min-width: 0; }
   .who { gap: 6px; } .who div { padding: 10px 8px; } .who p { font-size: 14px; } .who h4 { font-size: 15px; }
+  .ladder { gap: 6px; } .ladder span { font-size: 14px; padding: 10px 4px; } .ladder b { font-size: 15px; } .sum { gap: 5px; } .sum span { font-size: 13px; } .sum b { font-size: 15px; } .bins { gap: 5px; } .bins div { padding: 6px; font-size: 14px; } .code { gap: 2px; } .code span { font-size: 13px; border-radius: 4px; } .bitrows { gap: 4px; }
   svg .fit { font-size: 18px; } .need dl div { grid-template-columns: 1fr; gap: 0; }
   .lanes { grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; } .heads h3 { font-size: 16px; } .act { padding: 8px 6px; font-size: 15px; border-radius: 12px; } .message { padding: 10px 20px; font-size: 15px; } .message svg { width: 17px; } .spy { font-size: 14px; line-height: 1.3; }
   .plot canvas { height: 325px; } .heat { gap: 8px; } .axis-labels { font-size: 14px; }

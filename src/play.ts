@@ -90,6 +90,36 @@ export const PLAY: Record<string, Play[]> = {
       },
     },
     {
+      title: "Sign a message, then tamper with it",
+      intro: "RSA also proves who wrote something. Alice applies her private key to the message's fingerprint, which is a shortened SHA-256 hash. Anyone can apply her public key to the signature and compare. Change what arrives and watch the check fail.",
+      mount(box) {
+        const key = rsaKey(2003, 2011);
+        const signed = input(box, "Message Alice signs", "Pay Bob $10", 40, () => ((arrived.value = signed.value), draw()));
+        const arrived = input(box, "Message that arrives", "Pay Bob $10", 40, () => draw());
+        const sides = el("div", "who two");
+        const verdict = el("p", "verdict");
+        verdict.setAttribute("role", "status");
+        box.append(sides, verdict);
+        const print = (s: string) => parseInt(toHex(sha256(utf8(s))).slice(0, 8), 16) % key.n;
+        const draw = () => {
+          const h = print(signed.value);
+          const sig = modPow(h, key.d, key.n);
+          const opened = modPow(sig, key.e, key.n);
+          const got = print(arrived.value);
+          const side = (role: string, title: string, lines: string[]) => {
+            const col = el("div", role);
+            col.append(el("h4", "", title), ...lines.map((t) => rich("p", "", t)));
+            sides.append(col);
+          };
+          sides.replaceChildren();
+          side("secret", "Alice, with her private key", [`fingerprint = ${num(h)}`, `signature = fingerprint^d mod n`, `signature = ${num(sig)}`]);
+          side("public", "Anyone, with her public key", [`signature^e mod n = ${num(opened)}`, `fingerprint of what arrived = ${num(got)}`]);
+          verdict.textContent = opened === got ? "✓ They match. Alice signed exactly this message." : "✗ They don't match. This is not the message Alice signed.";
+        };
+        draw();
+      },
+    },
+    {
       title: "Try to crack it",
       intro: "Make a random n and let your computer hunt for its primes by trying every odd number. Each 2 extra digits makes the hunt about 10 times longer.",
       mount(box) {
@@ -114,6 +144,49 @@ export const PLAY: Record<string, Play[]> = {
     },
   ],
   "diffie-hellman": [
+    {
+      title: "The same idea with paint",
+      intro: "Mixing paint is easy and unmixing it isn't. Alice and Bob each stir a secret color into the same public yellow, swap the results, then stir in their own secret again.",
+      mount(box) {
+        const a = plainSlider(box, "Alice's secret color", 0, 359, 350, () => draw(), () => "");
+        const b = plainSlider(box, "Bob's secret color", 0, 359, 205, () => draw(), () => "");
+        const cols = el("div", "who paints");
+        const note = el("p", "verdict");
+        box.append(cols, note, rich("p", "", "Real Diffie–Hellman uses powers of numbers where this uses paint. Either way, the order you mix in doesn't matter, and that is why both sides end up with the same thing."));
+        const color = (h: number): number[] => [0, 8, 4].map((k) => {
+          const x = (k + h / 30) % 12;
+          return 255 * (0.5 - 0.42 * Math.max(-1, Math.min(x - 3, 9 - x, 1)));
+        });
+        const yellow = color(50);
+        /** Average of [color, parts] pairs. */
+        const mix = (...parts: [number[], number][]) => {
+          const total = parts.reduce((t, [, n]) => t + n, 0);
+          return [0, 1, 2].map((i) => parts.reduce((t, [c, n]) => t + c[i] * n, 0) / total);
+        };
+        const css = (c: number[]) => `rgb(${c.map(Math.round).join(" ")})`;
+        const draw = () => {
+          const [sa, sb] = [color(a.valueAsNumber), color(b.valueAsNumber)];
+          const [ma, mb] = [mix([yellow, 1], [sa, 1]), mix([yellow, 1], [sb, 1])];
+          const [ka, kb] = [mix([mb, 2], [sa, 1]), mix([ma, 2], [sb, 1])];
+          const side = (role: string, title: string, pots: [string, number[]][]) => {
+            const col = el("div", role);
+            col.append(el("h4", "", title));
+            for (const [label, c] of pots) {
+              const pot = el("i");
+              pot.style.background = css(c);
+              col.append(pot, el("p", "", label));
+            }
+            cols.append(col);
+          };
+          cols.replaceChildren();
+          side("secret", "Only Alice", [["her secret", sa], ["Bob's mix + her secret", ka]]);
+          side("public", "Everyone", [["shared yellow", yellow], ["Alice's mix", ma], ["Bob's mix", mb], ["both mixes: the spy's best try", mix([ma, 1], [mb, 1])]]);
+          side("secret", "Only Bob", [["his secret", sb], ["Alice's mix + his secret", kb]]);
+          note.textContent = css(ka) === css(kb) ? "✓ Alice and Bob have the same color. The spy's mix has too much yellow in it." : "The colors differ.";
+        };
+        draw();
+      },
+    },
     {
       title: "Be the spy",
       intro: "You see p, g and Alice's public value A. Find her secret by trying every possibility in turn.",

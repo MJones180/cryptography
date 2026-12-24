@@ -5,11 +5,11 @@ export const CAPTIONS: Record<string, string[]> = {
     "Counting squares is easy when you know the rows and columns.",
     "The same dots, rearranged. White dots don't fit. When none are left over, the rows and columns are the two secret primes.",
     "Green numbers share no factor with n. Crossed-out ones do.",
-    "Both blue numbers are public, so anyone can encrypt.",
+    "The blue number is the chosen e. Green numbers would have worked too. Both e and n are published, so anyone can encrypt.",
     "The ring is a clock with φ positions. Start at the blue 0 and keep hopping forward e places. The path winds inward so you can count the laps. The number of hops needed to land on the green 1 is d.",
     "Every dot is a possible message. The blue arrow shows where encryption sends yours. The faint lines show where all the others go.",
     "The orange arrow is the private key at work, taking the ciphertext back to the message.",
-    "Read from the top down: each thing the spy needs depends on the next.",
+    "Go down each column. Alice knows p and q, so she can fill in every box. The spy is stuck at the second row, and everything below depends on it.",
   ],
   "diffie-hellman": [
     "Across is the secret number, up is its public result. Look for a pattern in the dots: there isn't one.",
@@ -47,9 +47,9 @@ export const CAPTIONS: Record<string, string[]> = {
     "Eight values, named a to h. They will be stirred 64 times.",
     "Thin lines are values that only move down one place. Green values are new, mixed from the message bytes and all eight old values. The old d and h are used up in the mix.",
     "Green values were made in the latest round. The rest are older ones moving down.",
-    "This is the final result, always 64 hex digits, whatever the input.",
+    "Each row adds two values to give 8 digits of the hash. Read the green column from top to bottom for the whole thing.",
     "Each square is one bit of the first hash. Green squares are different in the second hash.",
-    "Many inputs lead to each output, so the output can't tell you which one it was.",
+    "Each box is one possible first digit of a hash, holding the words that produce it. Your input is in the green box. Change it and watch it jump.",
   ],
   lattices: [
     "The two orange arrows are the recipe. Combining them reaches every dot.",
@@ -80,6 +80,6 @@ export const CAPTIONS: Record<string, string[]> = {
     "Dashed orange circles now hold an odd number of ones.",
     "Green marks the only bit that sits in every broken circle and in no good one.",
     "After the repair, check that all three circles are even again.",
-    "Follow the message from top to bottom. Orange is private and blue is public.",
+    "Both codes hold the same information, but only the tidy one is easy to repair. Follow the bits down from Bob to Alice. The orange bit is the damage.",
   ],
 };

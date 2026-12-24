@@ -1,10 +1,12 @@
 import { pad, sha256, toBits, toHex, utf8 } from "../crypto/sha256";
-import { board, el, line, slider, svg, text, textInput, type Viz } from "../ui";
+import { el, line, slider, svg, text, textInput, type Viz } from "../ui";
 
 const REGS = "abcdefgh";
 const word = (v: number) => v.toString(16).padStart(8, "0");
 /** Keep to one 64-byte block so every step fits on screen. */
 const bytes = (s: string) => utf8(s).slice(0, 55);
+
+const WORDS = "apple river stone cloud tiger piano lemon chair ocean maple candle rocket winter garden button pencil silver monkey bridge coffee window planet forest violin".split(" ");
 
 export const sha: Viz = {
   id: "sha-256",
@@ -87,13 +89,29 @@ export const sha: Viz = {
       if (at === 3) ctx.stage.replaceChildren(registers(trace[0]));
       if (at === 4) flow(w, trace[0], trace[1], toHex(block.slice(0, 4)));
       if (at === 5) ctx.stage.replaceChildren(registers(trace[r], r ? trace[r - 1] : undefined));
-      if (at === 6) ctx.stage.replaceChildren(board([[toHex(ha.slice(0, 16)), "result"], [toHex(ha.slice(16)), "result"]], "The finished 256-bit hash"));
+      if (at === 6) {
+        const box = el("div", "sum");
+        box.append(...["", "after round 64", "+ start", "= hash"].map((t) => el("b", "", t)));
+        [...REGS].forEach((name, i) => box.append(el("b", "", name), el("span", "", word(last[i])), el("span", "", word(trace[0][i])), el("span", "result", toHex(ha.slice(i * 4, i * 4 + 4)))));
+        ctx.stage.replaceChildren(box);
+      }
       if (at === 7) {
         const grid = el("div", "bits");
         ba.forEach((v, i) => grid.append(el("span", v !== bb[i] ? "result" : "", String(v))));
         ctx.stage.replaceChildren(grid);
       }
-      if (at === 8) ctx.stage.replaceChildren(board([["input A ↘   input B ↓   input C ↙"], ["one hash", "public"], ["↑ which one was it?"]], "Endless inputs share each output, so there is no way back"));
+      if (at === 8) {
+        const box = el("div", "bins");
+        const mine = toHex(ha)[0];
+        for (const digit of "0123456789abcdef") {
+          const bin = el("div", digit === mine ? "result" : "");
+          bin.append(el("b", "", digit));
+          if (digit === mine) bin.append(el("strong", "", a.value || "(empty)"));
+          for (const t of WORDS) if (t !== a.value && toHex(sha256(utf8(t)))[0] === digit) bin.append(el("span", "", t));
+          box.append(bin);
+        }
+        ctx.stage.replaceChildren(box);
+      }
 
       return [
         { title: "Turn the text into bytes", quick: "Each character becomes a number, written here as two hex digits.", math: [`${ma.length} bytes = ${ma.length * 8} bits`],
@@ -111,7 +129,7 @@ export const sha: Viz = {
         { title: "Change one letter", quick: "Highlighted bits differ between the two inputs' hashes. About half always do.", math: [`${changed} of 256 bits differ (${Math.round((changed / 256) * 100)}%)`, `First:  ${toHex(ha).slice(0, 16)}…`, `Second: ${toHex(hb).slice(0, 16)}…`],
           detail: ["Half is what you'd expect from two unrelated random results. So a near miss gives no hint that you're close to the right input."] },
         { title: "See why it can't be undone", quick: "All you can do is guess an input, hash it and compare.", math: ["Find an input for a given hash: about 2^256 tries", "Find any two inputs with the same hash: about 2^128 tries"],
-          detail: ["Guessing does work if the input is short or common, such as a weak password. The function is only as hard to reverse as its input is to guess."] },
+          detail: ["The picture keeps only the first digit of each hash, so there are just 16 possible results and inputs quickly share a box. Knowing the digit doesn't tell you which input made it. The full hash has 2^256 boxes, so in practice nobody has ever found two inputs in the same one.", "Guessing does work if the input is short or common, such as a weak password. The function is only as hard to reverse as its input is to guess."] },
       ];
     });
   },

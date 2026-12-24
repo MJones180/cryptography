@@ -7,6 +7,7 @@ import { acronymsIn } from "../src/glossary";
 import { encode, locateError } from "../src/crypto/hamming";
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../src/crypto/lamport";
 import { babai, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis } from "../src/crypto/lattice";
+import { mcDecrypt, mcEncrypt } from "../src/crypto/mceliece";
 import { modPow, powSteps } from "../src/crypto/math";
 import { authPath, climb, merkleTree } from "../src/crypto/merkle";
 import { rsaKey } from "../src/crypto/rsa";
@@ -96,6 +97,15 @@ describe("toy algorithms", () => {
       expect(climb(l, i, authPath(t, i)).at(-1)).toEqual(t[3][0]);
       expect(climb(utf8("forged"), i, authPath(t, i)).at(-1)).not.toEqual(t[3][0]);
     });
+  });
+});
+
+describe("McEliece on a 7-bit code", () => {
+  it("recovers every message whichever bit is damaged", () => {
+    for (let v = 0; v < 16; v++) {
+      const m = [8, 4, 2, 1].map((b) => +!!(v & b));
+      for (let e = -1; e < 7; e++) expect(mcDecrypt(mcEncrypt(m, e).sent).message).toEqual(m);
+    }
   });
 });
 

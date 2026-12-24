@@ -1,6 +1,6 @@
 import { gcd, modPow, powSteps, sup } from "../crypto/math";
 import { rsaKey } from "../crypto/rsa";
-import { board, dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
+import { dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
 
@@ -139,12 +139,27 @@ export const rsa: Viz = {
       if (ctx.step === 2) grid(() => "", `${p} rows of ${q} make ${n} squares. Only the total, ${n}, is made public.`);
       if (ctx.step === 3) rectangle(w);
       if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
-      if (ctx.step === 5) ctx.stage.replaceChildren(board([[`public key`], [`n = ${n}`, "public"], [`e = ${e}`, "public"]], "Post this anywhere"));
+      if (ctx.step === 5) {
+        const box = el("div", "numbers");
+        box.style.gridTemplateColumns = "repeat(6, 1fr)";
+        for (let v = 2; v <= Math.min(phi - 1, 31); v++) box.append(el("span", v === e ? "public" : gcd(v, phi) === 1 ? "on" : "off", String(v)));
+        ctx.stage.replaceChildren(box, el("p", "caption", `Cross out everything that shares a factor with ${phi}. Any number left would work, and we take the smallest, ${e}.`));
+      }
       if (ctx.step === 6) clock(w);
       if (ctx.step === 7) ring(w, "encrypt");
       if (ctx.step === 8) ring(w, "decrypt");
-      if (ctx.step === 9)
-        ctx.stage.replaceChildren(board([[`Spy sees n = ${n}, e = ${e}, c = ${c}`, "public"], [`needs d`], [`↳ needs ${phi} = (p − 1)(q − 1)`], ["↳ needs p and q", "secret"], [`↳ must factor ${n}`]], "Every known route ends at factoring"));
+      if (ctx.step === 9) {
+        const box = el("div", "ladder");
+        box.append(el("b"), el("b", "", "Alice"), el("b", "", "Spy"));
+        for (const [name, alice, spy, role] of [
+          ["n, e and c", `${n}, ${e}, ${c}`, `${n}, ${e}, ${c}`, "public"],
+          ["p and q", `${p} and ${q}`, `must factor ${n}`, "secret"],
+          ["φ", String(phi), "needs p and q", "secret"],
+          ["d", String(d), "needs φ", "secret"],
+          ["message", String(m), "needs d", "result"],
+        ]) box.append(el("b", "", name), el("span", role, alice), el("span", role === "public" ? role : "locked", role === "public" ? spy : `✗ ${spy}`));
+        ctx.stage.replaceChildren(box);
+      }
 
       return [
         { title: "Pick two secret primes", quick: "A prime divides evenly only by 1 and itself. These two are the whole secret.", math: [`p = ${p},  q = ${q}`],
