@@ -1,6 +1,6 @@
 import { aesTrace } from "../crypto/aes";
 import { toHex, utf8 } from "../crypto/sha256";
-import { board, el, slider, textInput, type Viz } from "../ui";
+import { el, slider, textInput, type Viz } from "../ui";
 
 const bytes16 = (s: string) => {
   const out = new Uint8Array(16);
@@ -34,6 +34,8 @@ export const aes: Viz = {
     const byte = slider(ctx, { label: "Byte to follow", min: 1, max: 16, value: 2 }, () => redraw());
     const rounds = slider(ctx, { label: "Rounds completed", min: 0, max: 10, value: 3, play: 700 }, () => redraw());
 
+    const undo = slider(ctx, { label: "Steps undone", min: 0, max: 11, value: 11, play: 600 }, () => redraw());
+
     const grid = (state: number[], title: string, cls: (i: number) => string, tip?: (i: number) => string) => {
       const fig = el("figure");
       const box = el("div", "state");
@@ -52,6 +54,7 @@ export const aes: Viz = {
       const at = ctx.step;
       rounds.show(at === 7 || at === 8);
       byte.show(at <= 6);
+      undo.show(at === 9);
       const pick = byte.value - 1;
       const [r, c] = [pick % 4, Math.floor(pick / 4)];
       // Where the byte sits once its row has slid left by r.
@@ -82,8 +85,10 @@ export const aes: Viz = {
       if (at === 6) xor(mix, t1[5].key!, add, moved);
       if (at === 7) pair.append(grid(input, "Message", () => ""), grid(t1[n].state, rounds.value === 10 ? "Ciphertext" : `After round ${rounds.value}`, () => (rounds.value === 10 ? "public" : "")));
       if (at === 8) pair.append(...[t1, t2].map((t, v) => grid(t[n].state, v ? "One bit changed" : "Original", (i) => (differs[i] ? "result" : ""))));
-      if (at === 9) ctx.stage.replaceChildren(board([["ciphertext", "public"], ["↓ undo round 10, 9, 8 … 1 with the same key", "secret"], [`“${plain.value.slice(0, 16)}”`, "result"]], "Each move has an exact opposite"));
-      else ctx.stage.replaceChildren(pair);
+      const back = undo.value;
+      const undone = back === 11 ? input : t1[end(10 - back)].state;
+      if (at === 9) pair.append(grid(cipher, "Ciphertext", () => "public"), grid(undone, back === 11 ? "Message again" : back ? `${back} rounds undone` : "Nothing undone yet", () => (back === 11 ? "result" : "")));
+      ctx.stage.replaceChildren(pair);
 
       const col = [0, 1, 2, 3].map((i) => hex(shift[moved - r + ((r + i) % 4)]));
       const inRow = [0, 1, 2, 3].map((i) => r + 4 * i);
@@ -105,7 +110,7 @@ export const aes: Viz = {
           detail: ["One round leaves patterns that can be attacked. Ten rounds leave none that anyone can exploit in practice."] },
         { title: "Watch one bit spread", quick: "Two messages differ by a single bit. Highlighted bytes are different.", math: [`After round ${rounds.value}: ${differs.filter(Boolean).length} of 16 bytes differ`],
           detail: ["Set the rounds to 0, 1 and 2. One byte differs, then four, then normally all sixteen. This is called the avalanche effect, and it stops an attacker from working towards the key bit by bit."] },
-        { title: "Decrypt in reverse", quick: "Run the opposite moves in the opposite order, with the same round keys.", math: ["Add key, un-blend, un-slide, un-swap", "Ten times, then add the first key"],
+        { title: "Decrypt in reverse", quick: "Run the opposite moves in the opposite order, with the same round keys.", math: ["Each round: add key, un-blend, un-slide, un-swap", "Step 11 removes the very first key", `Now: ${toHex(undone)}`],
           detail: ["The steps are all public. The key is the only secret, and without it there is no known way in short of trying keys. At a trillion guesses a second, trying them all would take about 10 billion billion years."] },
       ];
     });

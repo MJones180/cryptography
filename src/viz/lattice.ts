@@ -1,5 +1,5 @@
 import { babai, combine, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis, type Vec } from "../crypto/lattice";
-import { board, dot, el, line, select, slider, svg, tag, type Role, type Viz } from "../ui";
+import { dot, el, line, select, slider, svg, tag, text, type Role, type Viz } from "../ui";
 
 const GOOD: Basis = [[4, 1], [-1, 3]];
 // Same lattice, long and nearly parallel vectors: 3g1 + 2g2 and 4g1 + 3g2.
@@ -93,6 +93,29 @@ export const lattice: Viz = {
       ctx.stage.innerHTML = svg(w, h, "Grid of points with arrows", s);
     };
 
+    /** Decryption as a place on a ring of 97: near the top reads as 0, near the bottom as 1. */
+    const ring = (w: number, left: number, read: number, sent: number) => {
+      const h = Math.min(w, 460);
+      const [cx, cy, R] = [w / 2, h / 2, h / 2 - 60];
+      const at = (i: number, r = R): [number, number] => {
+        const a = (i / Q) * 2 * Math.PI - Math.PI / 2;
+        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      };
+      let s = "";
+      for (let i = 0; i < Q; i++) {
+        const one = i > Q / 4 && i < (3 * Q) / 4;
+        s += dot(...at(i), Math.min(6, R * 0.027), one ? "fill public" : "node", `${i} reads as ${one ? 1 : 0}`);
+      }
+      s += line(...at(Q / 4, R - 26), ...at(Q / 4, R + 22), "split") + line(...at((3 * Q) / 4, R - 26), ...at((3 * Q) / 4, R + 22), "split");
+      s += line(cx, cy, ...at(left, R - 14), "stroke result") + dot(...at(left), 11, "fill result");
+      s += text(cx, 24, "this half reads as 0", "mid") + text(cx, h - 12, "this half reads as 1", "mid");
+      // Keep the words on the side away from the pointer.
+      const y = read ? cy - 46 : cy + 40;
+      s += text(cx, y, `landed on ${left}`, "big fit") + text(cx, y + 28, `so the bit is ${read}`, "mid");
+      s += dot(...at(sent * 48, R + 17), 4, "fill length", `With no errors it would land exactly on ${sent * 48}`);
+      ctx.stage.innerHTML = svg(w, h, `Ring of 97 positions. The result ${left} reads as ${read}.`, s);
+    };
+
     const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
       toLattice = null;
@@ -120,7 +143,7 @@ export const lattice: Viz = {
       if (at === 6) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "+", matrix(col(e), "e, errors", "secret"), "=", matrix(col(b), "b, public", "public")));
       if (at === 7) ctx.stage.replaceChildren(equation(matrix([guess], "attacker's answer", "result")), equation(matrix([S], "real secret", "secret")), el("p", "caption", solved ? "✓ They match: without errors the secret is exposed." : "✗ Not even close: the small errors ruined the calculation."));
       if (at === 8) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public", ROWS), matrix(col(b), "b, public", "public", ROWS)), equation("add up →", matrix([u], "u", "public"), matrix([[v]], "v", "public")));
-      if (at === 9) ctx.stage.replaceChildren(board([[`v − u · s = ${dec.left}`, "secret"], [dec.bit ? `${dec.left} is near 48` : `${dec.left} is near 0 (or 97)`], [`bit = ${dec.bit}`, "result"]], "Near 0 means 0. Near half of 97 means 1."));
+      if (at === 9) ring(w, dec.left, dec.bit, +bit.value);
 
       return [
         { title: "Build a grid from two arrows", quick: "Every dot is some number of steps along one arrow plus some along the other.", math: [`Arrows: ${GOOD.map(v2).join(" and ")}`, `Example: 2 of the first + 1 of the second = ${v2(combine(GOOD, 2, 1))}`],

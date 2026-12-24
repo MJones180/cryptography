@@ -1,9 +1,9 @@
 /** What to look at in each step's picture, in step order. */
 export const CAPTIONS: Record<string, string[]> = {
   rsa: [
-    "The two orange numbers are the whole secret. Everything that follows is built from them.",
+    "Green numbers are primes: nothing but 1 and the number itself divides them. The two orange ones are the secret pair.",
     "Counting squares is easy when you know the rows and columns.",
-    "Each line is one guess. Only a guess that leaves no remainder is a factor.",
+    "The same dots, rearranged. White dots don't fit. When none are left over, the rows and columns are the two secret primes.",
     "Green numbers share no factor with n. Crossed-out ones do.",
     "Both blue numbers are public, so anyone can encrypt.",
     "The ring is a clock with φ positions. Start at the blue 0 and keep hopping forward e places. The path winds inward so you can count the laps. The number of hops needed to land on the green 1 is d.",
@@ -39,13 +39,13 @@ export const CAPTIONS: Record<string, string[]> = {
     "As in step 2, but the orange byte comes from this round's key.",
     "On the left is the message. On the right is how scrambled it is so far.",
     "Green marks bytes that differ between the two messages.",
-    "Encryption in reverse. Without the key, the first undo isn't possible.",
+    "Drag the slider back to 0, then press Play to watch the scrambled bytes turn back into the message.",
   ],
   "sha-256": [
     "Each box is a character with its byte value below.",
     "One full 64-byte block. The message is only the blue part.",
     "Eight values, named a to h. They will be stirred 64 times.",
-    "Compare the columns: every value has moved down one place, and the two green ones are new.",
+    "Thin lines are values that only move down one place. Green values are new, mixed from the message bytes and all eight old values. The old d and h are used up in the mix.",
     "Green values were made in the latest round. The rest are older ones moving down.",
     "This is the final result, always 64 hex digits, whatever the input.",
     "Each square is one bit of the first hash. Green squares are different in the second hash.",
@@ -60,7 +60,7 @@ export const CAPTIONS: Record<string, string[]> = {
     "The small orange errors are all that changes. Compare the last column with the previous step.",
     "The top row is what the attacker computes and the bottom row is the truth.",
     "The bright rows are the ones Bob picked at random and added together.",
-    "What is left after removing the secret part sits close to one of two values, which gives the bit.",
+    "The small white dot marks where the result would land with no errors. The errors push it a little to one side, but it stays in the correct half. Raise the error size to see it move.",
   ],
   "hash-signatures": [
     "Going down is easy. Going up has no known method.",

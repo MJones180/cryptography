@@ -2,6 +2,8 @@ import { gcd, modPow, powSteps, sup } from "../crypto/math";
 import { rsaKey } from "../crypto/rsa";
 import { board, dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
 
+const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
+
 export const rsa: Viz = {
   id: "rsa",
   name: "RSA",
@@ -25,6 +27,7 @@ export const rsa: Viz = {
       "3,11": "3 and 11", "5,11": "5 and 11", "7,11": "7 and 11", "7,13": "7 and 13", "11,13": "11 and 13",
     }, "7,11", () => {
       msg.setMax(key().n - 1);
+      guess.setMax(key().q);
       hops.setMax(key().d);
       hops.value = key().d;
       redraw();
@@ -35,6 +38,7 @@ export const rsa: Viz = {
     };
     const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 9 }, () => redraw());
 
+    const guess = slider(ctx, { label: "Number of rows to try", min: 2, max: 11, value: 3, play: 900 }, () => redraw());
     const hops = slider(ctx, { label: "Hops around the clock", min: 0, max: 43, value: 43, play: 160 }, () => redraw());
 
     const ring = (w: number, dir: "encrypt" | "decrypt") => {
@@ -60,6 +64,22 @@ export const rsa: Viz = {
       s += tag(mx, my, c === m ? `m = c = ${m}` : `message ${m}`, w, my > cy);
       if (c !== m) s += tag(kx, ky, `ciphertext ${c}`, w, ky > cy);
       ctx.stage.innerHTML = svg(w, h, `Ring of ${n} numbers. ${m} encrypts to ${c}.`, s);
+    };
+
+    /** n dots in a chosen number of rows. Only a factor of n leaves none over. */
+    const rectangle = (w: number) => {
+      const { n } = key();
+      const rows = guess.value;
+      const [cols, left] = [Math.floor(n / rows), n % rows];
+      const wide = cols + (left ? 1.6 : 0);
+      const size = Math.min(w / wide, 330 / rows, 34);
+      const [x0, y0] = [(w - size * wide) / 2, 62];
+      let s = text(w / 2, 26, left ? `${rows} rows of ${cols}, with ${left} left over  ✗` : `${rows} rows of ${cols}, a perfect rectangle  ✓`, "big fit");
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) s += dot(x0 + (c + 0.5) * size, y0 + (r + 0.5) * size, size * 0.38, left ? "node" : "fill result");
+        if (r < left) s += dot(x0 + (cols + 1.1) * size, y0 + (r + 0.5) * size, size * 0.38, "fill length");
+      }
+      ctx.stage.innerHTML = svg(w, y0 + rows * size + 16, `${n} dots in ${rows} rows, ${left} left over`, s);
     };
 
     /** Hops of e around a clock with phi positions; d hops land on 1. */
@@ -107,15 +127,17 @@ export const rsa: Viz = {
       const wraps = (e * d - 1) / phi;
       msg.show(ctx.step >= 7);
       hops.show(ctx.step === 6);
+      guess.show(ctx.step === 3);
       const tries = [2, 3, 5, 7, 11, 13].filter((t) => t <= p);
 
-      if (ctx.step === 1) ctx.stage.replaceChildren(board([[`p = ${p}`, "secret"], [`q = ${q}`, "secret"]], "Two primes, kept secret"));
+      if (ctx.step === 1) {
+        const box = el("div", "numbers");
+        box.style.gridTemplateColumns = "repeat(6, 1fr)";
+        for (let v = 1; v <= 30; v++) box.append(el("span", v === p || v === q ? "secret" : PRIMES.includes(v) ? "on" : "", String(v)));
+        ctx.stage.replaceChildren(box);
+      }
       if (ctx.step === 2) grid(() => "", `${p} rows of ${q} make ${n} squares. Only the total, ${n}, is made public.`);
-      if (ctx.step === 3)
-        ctx.stage.replaceChildren(board(
-          tries.map((t): [string, ("result" | "")?] => n % t ? [`${n} ÷ ${t} = ${Math.floor(n / t)} remainder ${n % t}  ✗`] : [`${n} ÷ ${t} = ${n / t} exactly  ✓`, "result"]),
-          `Found after ${tries.length} ${tries.length === 1 ? "try" : "tries"}. For a real 617-digit n, no known method would finish in the age of the universe.`,
-        ));
+      if (ctx.step === 3) rectangle(w);
       if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
       if (ctx.step === 5) ctx.stage.replaceChildren(board([[`public key`], [`n = ${n}`, "public"], [`e = ${e}`, "public"]], "Post this anywhere"));
       if (ctx.step === 6) clock(w);
@@ -129,8 +151,8 @@ export const rsa: Viz = {
           detail: ["The person who wants to receive messages, call them Alice, picks two prime numbers at random and tells nobody.", "Everything else in RSA is worked out from these two numbers. Anyone who learns them can read every message."] },
         { title: "Multiply them", quick: "The product n becomes public. This is the easy direction.", math: [`n = p × q = ${p} × ${q} = ${n}`],
           detail: ["Multiplication is quick at any size: a computer multiplies two 308-digit primes in well under a millisecond.", `Alice publishes n = ${n}, but not the ${p} and ${q} that made it.`] },
-        { title: "Notice how hard it is to undo", quick: "Going from n back to p and q is prime factorization. This is the lock.", math: [`${n} = ? × ?`, `Trying primes in turn: ${tries.join(", ")}`],
-          detail: [`To undo step 2 you have to hunt for a number that divides ${n} evenly. With a number this small you find it at once.`, "Each extra digit makes the search harder. Clever methods beat trying every prime, but even they are hopeless at 617 digits. That gap between easy multiplying and hard factoring is all that protects RSA."] },
+        { title: "Notice how hard it is to undo", quick: "Going from n back to p and q is prime factorization. This is the lock.", math: [`${n} = ? × ?`, `Now trying ${guess.value}: ${n} ÷ ${guess.value} = ${Math.floor(n / guess.value)} remainder ${n % guess.value}`, `Only primes need checking: ${tries.join(", ")}`],
+          detail: [`Factoring ${n} means arranging ${n} dots into a perfect rectangle. Try different numbers of rows: almost all leave some dots over.`, `To undo step 2 you have to hunt for a number that divides ${n} evenly. With a number this small you find it at once. With a real 617-digit n, no known method would finish in the age of the universe.`, "Each extra digit makes the search harder. Clever methods beat trying every prime, but even they are hopeless at 617 digits. That gap between easy multiplying and hard factoring is all that protects RSA."] },
         { title: "Compute a secret helper number", quick: `Count the numbers up to ${n} that share no factor with it. Knowing p and q makes this instant.`, math: [`φ = (p − 1) × (q − 1) = ${p - 1} × ${q - 1} = ${phi}`],
           detail: ["This count is written φ, the Greek letter phi. It matters because exponents repeat in a cycle tied to φ, and step 6 uses that cycle to build an undo button.", "Without p and q, finding φ is exactly as hard as factoring n. So φ stays secret too."] },
         { title: "Choose the public exponent", quick: `Pick a small number e that shares no factor with ${phi}.`, math: [`e = ${e}`, `Public key: (n = ${n}, e = ${e})`],

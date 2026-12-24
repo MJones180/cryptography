@@ -9,6 +9,7 @@ const PATHS: Record<string, string> = {
   lattices: "M5 19L9 7M5 19l13-4M9 7l13-4M18 15l4-12",
   "hash-signatures": "M12 4v5M12 9l-6 5M12 9l6 5M6 14v6M18 14v6",
   codes: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5",
+  choose: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.1M12 3a9 9 0 1 0 .01 0",
   others: "M4 6h16M4 12h16M4 18h10",
   compare: "M5 20V10M12 20V4M19 20v-7",
   glossary: "M5 4h10a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4zM9 9h6M9 13h6",

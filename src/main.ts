@@ -4,7 +4,7 @@ import "./style.css";
 import { CAPTIONS } from "./captions";
 import { ACRONYMS, acronymsIn } from "./glossary";
 import { icon } from "./icons";
-import { compare, glossary, others, start } from "./pages";
+import { choose, compare, glossary, others, start } from "./pages";
 import { PLAY } from "./play";
 import { QUIZ, type Quiz } from "./quiz";
 import { el, installTooltip, rich, type Ctx, type Step, type Viz } from "./ui";
@@ -16,6 +16,7 @@ let cleanups: (() => void)[] = [];
 
 const PAGES: Record<string, { name: string; note: string; show: (main: HTMLElement, signal: AbortSignal) => void }> = {
   start: { name: "Start here", note: "How they fit together", show: start },
+  choose: { name: "Which one do I need?", note: "Good choices by task", show: choose },
   others: { name: "Other algorithms", note: "And how often they're used", show: others },
   compare: { name: "Side by side", note: "Sizes and quantum safety", show: compare },
   glossary: { name: "Glossary", note: "Short names and terms", show: glossary },
@@ -236,7 +237,7 @@ const page = (id: string) => link(id, PAGES[id].name, PAGES[id].note);
 group("", "", [page("start")]);
 for (const [title, cls] of [["Used everywhere", "everywhere"], ["New and growing", "growing"], ["Less common", "rare"]])
   group(title, cls, VIZZES.filter((v) => v.group === title).map((v) => link(v.id, v.name, v.job)));
-group("Reference", "", ["others", "compare", "glossary"].map(page));
+group("Reference", "", ["choose", "others", "compare", "glossary"].map(page));
 
 installTooltip();
 addEventListener("hashchange", route);

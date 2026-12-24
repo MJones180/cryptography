@@ -1,5 +1,5 @@
 import { pad, sha256, toBits, toHex, utf8 } from "../crypto/sha256";
-import { board, el, slider, textInput, type Viz } from "../ui";
+import { board, el, line, slider, svg, text, textInput, type Viz } from "../ui";
 
 const REGS = "abcdefgh";
 const word = (v: number) => v.toString(16).padStart(8, "0");
@@ -36,7 +36,26 @@ export const sha: Viz = {
       return box;
     };
 
-    const redraw = ctx.onDraw(() => {
+    /** Where each value goes in one round. */
+    const flow = (w: number, before: number[], after: number[], message: string) => {
+      const bw = Math.min(w * 0.36, 150);
+      const [row, top] = [44, 104];
+      const y = (i: number) => top + i * row;
+      const box = (x: number, i: number, v: number, fresh: boolean) =>
+        `<rect x="${x}" y="${y(i) - 17}" width="${bw}" height="34" rx="10" class="${fresh ? "fill result" : "bit"}"/>` +
+        text(x + bw / 2, y(i) + 6, `${REGS[i]} ${word(v)}`, `mono ${fresh ? "on" : ""}`);
+      const right = w - bw;
+      let s = "";
+      for (let i = 0; i < 7; i++) if (i !== 3) s += line(bw + 4, y(i), right - 4, y(i + 1), "move");
+      for (const i of [0, 4]) s += `<path d="M${w / 2} 44C${w / 2} ${y(i)} ${w / 2} ${y(i)} ${right - 4} ${y(i)}" class="stroke result"/>`;
+      s += `<rect x="${w / 2 - 152}" y="4" width="304" height="40" rx="20" class="fill public"/>` + text(w / 2, 30, `mix: ${message} + all 8 values`, "mono on");
+      s += text(bw / 2, 76, "Before", "mid") + text(right + bw / 2, 76, "After", "mid");
+      before.forEach((v, i) => (s += box(0, i, v, false)));
+      after.forEach((v, i) => (s += box(right, i, v, i === 0 || i === 4)));
+      ctx.stage.innerHTML = svg(w, y(7) + 22, "Values a to h moving down one place, with new a and e", s);
+    };
+
+    const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
       rounds.show(at === 5);
       b.closest<HTMLElement>(".field")!.hidden = at !== 7;
@@ -66,15 +85,7 @@ export const sha: Viz = {
         ctx.stage.replaceChildren(box, key);
       }
       if (at === 3) ctx.stage.replaceChildren(registers(trace[0]));
-      if (at === 4) {
-        const pair = el("div", "pair");
-        for (const [title, regs, prev] of [["Before", trace[0], undefined], ["After round 1", trace[1], trace[0]]] as const) {
-          const fig = el("figure");
-          fig.append(el("figcaption", "", title), registers(regs, prev));
-          pair.append(fig);
-        }
-        ctx.stage.replaceChildren(pair);
-      }
+      if (at === 4) flow(w, trace[0], trace[1], toHex(block.slice(0, 4)));
       if (at === 5) ctx.stage.replaceChildren(registers(trace[r], r ? trace[r - 1] : undefined));
       if (at === 6) ctx.stage.replaceChildren(board([[toHex(ha.slice(0, 16)), "result"], [toHex(ha.slice(16)), "result"]], "The finished 256-bit hash"));
       if (at === 7) {

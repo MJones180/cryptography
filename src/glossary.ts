@@ -34,6 +34,7 @@ export const ACRONYMS: Record<string, string> = {
   SIKE: "Supersingular Isogeny Key Encapsulation",
   "SLH-DSA": "Stateless Hash-Based Digital Signature Algorithm (SPHINCS+)",
   SSH: "Secure Shell, for logging in to remote computers",
+  TLS: "Transport Layer Security, the protocol that makes HTTPS secure",
   VPN: "Virtual Private Network",
   X25519: "Diffie–Hellman on Curve25519, named after its prime 2^255 − 19",
   XMSS: "eXtended Merkle Signature Scheme",

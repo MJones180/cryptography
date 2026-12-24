@@ -140,7 +140,7 @@ svg .cell { fill: var(--c); fill-opacity: .22; stroke: var(--c); }
 .bytes span { aspect-ratio: 1.4; } .bits span { border-radius: 5px; font-size: clamp(13px, 1.25vw, 17px); }
 .numbers .on { background: var(--result); color: var(--dark-2); }
 .numbers .off { background: none; color: var(--muted); text-decoration: line-through; }
-.stage :is(.bits, .bytes, .state, .pairs, .registers) :is(.public, .secret, .result, .length) { background: var(--c); color: var(--dark-2); }
+.stage :is(.numbers, .bits, .bytes, .state, .pairs, .registers) :is(.public, .secret, .result, .length) { background: var(--c); color: var(--dark-2); }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; } .pair.three { grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .pair.three .state { gap: 3px; } .pair.three .state span { font-size: clamp(14px, 1.15vw, 16px); border-radius: 6px; }
 figure { margin: 0; } figcaption { margin-bottom: 8px; font: 700 18px var(--display); }
@@ -172,6 +172,12 @@ sup { font-size: .78em; line-height: 0; font-weight: 600; }
 
 .seeing { max-width: none; margin-top: 18px; padding: 14px 18px; border-radius: 18px; border: 2px solid var(--rule); font-size: 17px; line-height: 1.5; }
 svg .big { font: 700 26px var(--display); } svg .mid { font-size: 18px; }
+
+.move { stroke: var(--node); stroke-width: 2px; } .split { stroke: var(--light-2); stroke-width: 2px; stroke-dasharray: 5 4; }
+.need dl { margin: 14px 0 0; display: grid; gap: 8px; }
+.need dl div { display: grid; grid-template-columns: 84px 1fr; gap: 10px; padding: 10px 16px; border-radius: 16px; line-height: 1.4; }
+.need dt { font-weight: 700; } .need dd { margin: 0; font-weight: 500; }
+.need .yes { background: #DDF3EA; } .need .no { background: #FFE9DF; }
 
 /* Entrance motion, only on a step change */
 .fresh .stroke { stroke-dasharray: 1600; animation: draw .8s ease-out; }
@@ -295,6 +301,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .matrix span { min-width: 27px; font-size: 15px; } .matrix p { font-size: 15px; }
   .bar { flex-wrap: wrap; gap: 14px; } .dots { order: -1; width: 100%; gap: 5px; } .dots button { width: 32px; height: 32px; font-size: 15px; } .bar .button { flex: 1; min-width: 0; }
   .who { gap: 6px; } .who div { padding: 10px 8px; } .who p { font-size: 14px; } .who h4 { font-size: 15px; }
+  svg .fit { font-size: 18px; } .need dl div { grid-template-columns: 1fr; gap: 0; }
   .lanes { grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; } .heads h3 { font-size: 16px; } .act { padding: 8px 6px; font-size: 15px; border-radius: 12px; } .message { padding: 10px 20px; font-size: 15px; } .message svg { width: 17px; } .spy { font-size: 14px; line-height: 1.3; }
   .plot canvas { height: 325px; } .heat { gap: 8px; } .axis-labels { font-size: 14px; }
   .dotplot { grid-template-columns: 1fr; margin-inline: 12px 18px; } .dotplot > div:nth-child(odd) { padding: 10px 0 2px; } .track { height: 34px; } .ticks span { font-size: 13px; }

@@ -49,6 +49,39 @@ export function others(main: HTMLElement): void {
   }
 }
 
+const NEEDS: [need: string, use: string, avoid: string, why: string][] = [
+  ["Store passwords", "Argon2id", "SHA-256 or MD5", "Password hashes should be slow, so that guessing is slow too."],
+  ["Encrypt files or messages with a shared key", "AES-256-GCM or ChaCha20-Poly1305", "AES in ECB mode", "Both choices also detect tampering. Never reuse a nonce with the same key."],
+  ["Connect to a server safely", "TLS 1.3, through a standard library", "Designing your own protocol", "It already combines key agreement, signatures and encryption correctly."],
+  ["Agree on a key with someone", "X25519, plus ML-KEM-768 where available", "Sending the key itself", "Using both keeps you safe if either one is ever broken."],
+  ["Sign a file or message", "Ed25519", "A plain hash", "Anyone can recompute a hash. Only you can make your signature."],
+  ["Check that a download is intact", "SHA-256", "MD5 or SHA-1", "Compare it with the hash published by the source. People can forge matching files for the older two."],
+  ["Prove a message came from someone sharing your key", "HMAC with SHA-256", "Hashing the key and message together", "The shortcut can be extended by an attacker. HMAC was designed to prevent that."],
+  ["Keep something secret for decades", "AES-256, with keys agreed using ML-KEM", "RSA or elliptic curves alone", "Data recorded today could be decrypted by a future quantum computer."],
+];
+
+export function choose(main: HTMLElement): void {
+  const grid = el("div", "more");
+  for (const [need, use, avoid, why] of NEEDS) {
+    const card = el("section", "card need");
+    const dl = el("dl");
+    for (const [label, value, cls] of [["✓ Use", use, "yes"], ["✗ Avoid", avoid, "no"]]) {
+      const row = el("div", cls);
+      row.append(el("dt", "", label), rich("dd", "", value));
+      dl.append(row);
+    }
+    card.append(el("h2", "", need), dl, rich("p", "", why));
+    grid.append(card);
+  }
+  const tip = el("section", "promo");
+  tip.append(el("p", "", "Use a well-tested library, such as libsodium, and never write your own for real data. That includes the code in this project."));
+  main.replaceChildren(
+    el("h1", "", "Which one do I need?"),
+    el("p", "lead", "Start from what you want to do. These are widely recommended choices for new projects."),
+    grid, tip,
+  );
+}
+
 /** [name, public key bytes, bytes sent, what is sent] */
 const SIZES: [string, number, number, string][] = [
   ["X25519", 32, 32, "public value"],
