@@ -9,6 +9,7 @@ const bytes = (s: string) => utf8(s).slice(0, 55);
 export const sha: Viz = {
   id: "sha-256",
   name: "SHA-256",
+  full: "Secure Hash Algorithm, 256-bit version",
   group: "Used everywhere",
   job: "Fingerprinting data",
   noSecrets: true,

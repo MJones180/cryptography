@@ -1,10 +1,11 @@
 import { primitiveRoot } from "../crypto/dh";
 import { modPow, powSteps, sup } from "../crypto/math";
-import { dot, line, select, slider, svg, tag, text, type Viz } from "../ui";
+import { dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
 
 export const dh: Viz = {
   id: "diffie-hellman",
   name: "Diffie–Hellman",
+  full: "Also written DH, after Whitfield Diffie and Martin Hellman",
   group: "Used everywhere",
   job: "Agreeing on a key",
   quick: "Two people who have never met agree on a secret key while everyone listens. Each mixes a private number into a shared public one and swaps the results. Both can finish the mix and reach the same key; a listener can't.",
@@ -47,7 +48,7 @@ export const dh: Viz = {
         const v = Math.round((p - 1) * f);
         s += text(X(v), bot + 19, v, "muted") + text(l - 8, Y(v) + 4, v, "muted", "end") + line(l, Y(v), r, Y(v), "grid");
       }
-      s += text((l + r) / 2, h - 6, "secret number x", "muted") + text(l, 16, `public result of ${g} to the power x, mod ${p}`, "muted", "start");
+      s += text((l + r) / 2, h - 6, "secret number x", "muted") + text(l, 16, `result of ${g} to the power x, mod ${p}`, "muted", "start");
       for (let x = 1; x < p; x++) s += dot(X(x), Y(modPow(g, x, p)), 4, "node", `${g}${sup(x)} mod ${p} = ${modPow(g, x, p)}`);
 
       const up = (x: number, v: number) => line(X(x), bot, X(x), Y(v), "drop secret");
@@ -64,6 +65,19 @@ export const dh: Viz = {
         if (at >= 5) s += tag(X(sx), Y(S), `shared key ${S}`, w, Y(S) < bot - 40);
       }
       ctx.stage.innerHTML = svg(w, h, `Powers of ${g} modulo ${p}`, s);
+      const who = el("div", "who");
+      const open = [`p = ${p}, g = ${g}`, ...(at >= 4 ? [`A = ${A}`, `B = ${B}`] : [])];
+      const people: [string, string, string[]][] = [
+        ["Only Alice", "secret", [...(at >= 2 ? [`a = ${av}`, ...(at < 4 ? [`A = ${A}`] : [])] : []), ...(at >= 5 ? [`key = ${S}`] : [])]],
+        ["Everyone", "public", open],
+        ["Only Bob", "secret", [...(at >= 3 ? [`b = ${bv}`, ...(at < 4 ? [`B = ${B}`] : [])] : []), ...(at >= 5 ? [`key = ${S}`] : [])]],
+      ];
+      for (const [name, role, facts] of people) {
+        const col = el("div", role);
+        col.append(el("h4", "", name), ...(facts.length ? facts : ["nothing yet"]).map((t) => el("p", "", t)));
+        who.append(col);
+      }
+      ctx.stage.append(who);
 
       return [
         { title: "Agree on two public numbers", quick: "Everyone, including spies, may know these.", math: [`p = ${p} (a prime),  g = ${g} (the starting number)`],

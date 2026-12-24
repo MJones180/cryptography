@@ -5,6 +5,7 @@ import { board, dot, el, select, slider, svg, tag, type Viz } from "../ui";
 export const rsa: Viz = {
   id: "rsa",
   name: "RSA",
+  full: "Rivest–Shamir–Adleman, after its three inventors",
   group: "Used everywhere",
   job: "Encryption and signatures",
   quick: "RSA is built on prime factorization. Multiplying two primes takes an instant, but splitting the product back into those primes is practically impossible when they are huge. Anyone can lock a message with the product; only someone who knows the two primes can unlock it.",
@@ -37,7 +38,7 @@ export const rsa: Viz = {
       const m = msg.value;
       const c = modPow(m, e, n);
       const h = Math.min(w, 520);
-      const [cx, cy, R] = [w / 2, h / 2, h / 2 - 32];
+      const [cx, cy, R] = [w / 2, h / 2, h / 2 - 48];
       const at = (i: number): [number, number] => {
         const a = (i / n) * 2 * Math.PI - Math.PI / 2;
         return [cx + R * Math.cos(a), cy + R * Math.sin(a)];

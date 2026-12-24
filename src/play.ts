@@ -1,0 +1,370 @@
+import { aesTrace } from "./crypto/aes";
+import { primitiveRoot } from "./crypto/dh";
+import { encode, locateError } from "./crypto/hamming";
+import { lamportSecrets } from "./crypto/lamport";
+import { lwe, lweDecrypt, lweEncrypt } from "./crypto/lattice";
+import { modPow } from "./crypto/math";
+import { rsaKey } from "./crypto/rsa";
+import { sha256, toHex, utf8 } from "./crypto/sha256";
+import { el, plainSlider, rich, table } from "./ui";
+
+/** A hands-on extra shown under an algorithm's walkthrough. `signal` aborts when the page changes. */
+export interface Play { title: string; intro: string; mount(box: HTMLElement, signal: AbortSignal): void }
+
+const rand = (n: number) => {
+  const buf = new Uint32Array(1);
+  return Math.floor((crypto.getRandomValues(buf)[0] / 2 ** 32) * n);
+};
+const isPrime = (n: number) => {
+  if (n < 4) return n > 1;
+  if (n % 2 === 0) return false;
+  for (let f = 3; f * f <= n; f += 2) if (n % f === 0) return false;
+  return true;
+};
+const randomPrime = (digits: number) => {
+  const low = 10 ** (digits - 1);
+  let n = low + rand(9 * low);
+  while (!isPrime(n)) n = n + 1 < 10 * low ? n + 1 : low;
+  return n;
+};
+const num = (n: number) => n.toLocaleString("en-US");
+const ms = (t: number) => (t < 1 ? "under 1 ms" : `${Math.round(t)} ms`);
+
+function input(box: HTMLElement, label: string, value: string, maxLength: number, onInput: () => void): HTMLInputElement {
+  const wrap = el("div", "field");
+  const lab = el("label", "", label) as HTMLLabelElement;
+  const node = document.createElement("input");
+  node.id = lab.htmlFor = `play-${label.toLowerCase().replace(/\W+/g, "-")}`;
+  Object.assign(node, { value, maxLength, spellcheck: false, autocomplete: "off" });
+  node.addEventListener("input", onInput);
+  wrap.append(lab, node);
+  box.append(wrap);
+  return node;
+}
+const button = (label: string, onClick: () => void) => {
+  const b = el("button", "button", label) as HTMLButtonElement;
+  b.addEventListener("click", onClick);
+  return b;
+};
+
+/** A slider, a run button and a table that keeps every attempt so they can be compared. */
+function race(box: HTMLElement, o: { label: string; min: number; max: number; value: number; go: string; head: string[]; run: (size: number) => string[]; format?: (v: number) => string }) {
+  const size = plainSlider(box, o.label, o.min, o.max, o.value, () => {}, o.format);
+  const rows: string[][] = [];
+  const out = el("div");
+  const run = () => {
+    rows.unshift(o.run(size.valueAsNumber));
+    out.replaceChildren(table("", rows.slice(0, 6), o.head));
+  };
+  box.append(button(o.go, run), out);
+  run();
+}
+
+const A = [[14, 83, 5, 61], [72, 9, 44, 30], [21, 56, 90, 3], [67, 38, 12, 79], [8, 95, 27, 50], [41, 19, 63, 88]];
+const S = [23, 7, 58, 91];
+
+export const PLAY: Record<string, Play[]> = {
+  rsa: [
+    {
+      title: "Send a word",
+      intro: "Computers store letters as numbers (a = 97, b = 98 …). Each one is encrypted with the public key n = 187, e = 3. The private key d = 107 brings it back.",
+      mount(box) {
+        const key = rsaKey(11, 17);
+        const word = input(box, "Word", "banana", 12, () => draw());
+        const out = el("div");
+        const note = el("p");
+        box.append(out, note);
+        const draw = () => {
+          const letters = [...word.value.toLowerCase()].filter((c) => c >= "a" && c <= "z");
+          out.replaceChildren(table("", letters.map((c) => {
+            const m = c.charCodeAt(0);
+            const enc = modPow(m, key.e, key.n);
+            const back = modPow(enc, key.d, key.n);
+            return [c, String(m), `${m}^${key.e} mod ${key.n} = ${enc}`, `${enc}^${key.d} mod ${key.n} = ${back}`, String.fromCharCode(back)];
+          }), ["Letter", "Number", "Encrypted", "Decrypted", "Letter again"]));
+          note.textContent = new Set(letters).size < letters.length
+            ? "Notice that repeated letters give repeated results. A spy could use that, so real RSA mixes in random padding."
+            : "Try a word with repeated letters and look for the weakness.";
+        };
+        draw();
+      },
+    },
+    {
+      title: "Try to crack it",
+      intro: "Make a random n and let your computer hunt for its primes by trying every odd number. Each 2 extra digits makes the hunt about 10 times longer.",
+      mount(box) {
+        race(box, {
+          label: "Digits in n (about)", min: 4, max: 14, value: 8, go: "Make a key and crack it",
+          head: ["n", "Factors found", "Numbers tried", "Time"],
+          run: (digits) => {
+            const [p, q] = [randomPrime(Math.floor(digits / 2)), randomPrime(Math.ceil(digits / 2))];
+            const n = p * q;
+            const start = performance.now();
+            let tries = 1;
+            let f = n % 2 === 0 ? 2 : 3;
+            while (n % f !== 0) {
+              f += 2;
+              tries++;
+            }
+            return [num(n), `${num(f)} × ${num(n / f)}`, num(tries), ms(performance.now() - start)];
+          },
+        });
+        box.append(rich("p", "", "At a billion tries a second, a 617-digit n would take roughly 10^291 years this way. Smarter methods exist, but none come close to managing it."));
+      },
+    },
+  ],
+  "diffie-hellman": [
+    {
+      title: "Be the spy",
+      intro: "You see p, g and Alice's public value A. Find her secret by trying every possibility in turn.",
+      mount(box) {
+        race(box, {
+          label: "Digits in p", min: 2, max: 7, value: 4, go: "New secret, then crack it",
+          head: ["Prime p", "Alice's A", "Secret found", "Tries", "Time"],
+          run: (digits) => {
+            const p = randomPrime(digits);
+            const g = primitiveRoot(p);
+            const pub = modPow(g, 1 + rand(p - 2), p);
+            const start = performance.now();
+            let [x, v] = [1, g % p];
+            while (v !== pub) {
+              v = (v * g) % p;
+              x++;
+            }
+            return [num(p), num(pub), num(x), num(x), ms(performance.now() - start)];
+          },
+        });
+        box.append(rich("p", "", "Each extra digit makes the search about 10 times longer. Real primes for this have 617 digits or more."));
+      },
+    },
+  ],
+  "elliptic-curves": [
+    {
+      title: "Compare key sizes",
+      intro: "Pick a strength and see how large each public key must be to reach it.",
+      mount(box) {
+        const LEVELS = [[112, 2048, 224], [128, 3072, 256], [192, 7680, 384], [256, 15360, 521]];
+        const out = el("div", "bars");
+        const pick = plainSlider(box, "Strength", 0, 3, 1, () => draw(), (v) => `${LEVELS[v][0]}-bit`);
+        const note = el("p");
+        box.append(out, note);
+        const draw = () => {
+          const [, big, small] = LEVELS[pick.valueAsNumber];
+          out.replaceChildren(...([["RSA or classic Diffie–Hellman", big], ["Elliptic curve", small]] as const).map(([name, bits]) => {
+            const row = el("div");
+            const bar = el("i");
+            bar.style.width = `${(bits / 15360) * 100}%`;
+            row.append(el("b", "", name), el("span", "", `${num(bits)} bits`), bar);
+            return row;
+          }));
+          note.textContent = `The RSA key is ${Math.round(big / small)} times larger. The gap widens as you ask for more strength.`;
+        };
+        draw();
+        box.append(rich("p", "source", "Equivalent sizes from NIST SP 800-57. A typical website uses 128-bit strength."));
+      },
+    },
+  ],
+  aes: [
+    {
+      title: "Why the mode matters",
+      intro: "AES encrypts 16 bytes at a time. Encrypt a picture one block at a time with nothing linking the blocks, and its outline shows through. Counter mode mixes in a running count so that equal blocks look different.",
+      mount(box) {
+        const N = 128;
+        const src = document.createElement("canvas");
+        src.width = src.height = N;
+        const c = src.getContext("2d", { willReadFrequently: true })!;
+        const key = input(box, "Picture key", "sixteen-byte key", 16, () => draw());
+        const row = el("div", "modes");
+        box.append(row);
+        // A padlock, drawn in flat greys so that many blocks are identical.
+        c.fillStyle = "#eee";
+        c.fillRect(0, 0, N, N);
+        c.strokeStyle = "#555";
+        c.lineWidth = 12;
+        c.beginPath();
+        c.arc(64, 50, 24, Math.PI, 0);
+        c.lineTo(88, 66);
+        c.moveTo(40, 50);
+        c.lineTo(40, 66);
+        c.stroke();
+        c.fillStyle = "#333";
+        c.fillRect(24, 62, 80, 52);
+        c.fillStyle = "#eee";
+        c.fillRect(56, 76, 16, 24);
+        const rgba = c.getImageData(0, 0, N, N).data;
+        const grey = Uint8Array.from({ length: N * N }, (_, i) => (rgba[i * 4] >> 5) << 5);
+
+        const paint = (bytes: Uint8Array, title: string, text: string) => {
+          const cv = document.createElement("canvas");
+          cv.width = cv.height = N;
+          cv.setAttribute("role", "img");
+          cv.setAttribute("aria-label", title);
+          const img = new ImageData(N, N);
+          bytes.forEach((v, i) => img.data.set([v, v, v, 255], i * 4));
+          cv.getContext("2d")!.putImageData(img, 0, 0);
+          const fig = el("figure");
+          fig.append(cv, el("figcaption", "", title), rich("p", "", text));
+          return fig;
+        };
+        const draw = () => {
+          const k = new Uint8Array(16);
+          k.set(utf8(key.value).slice(0, 16));
+          const cache = new Map<string, number[]>();
+          const enc = (block: Uint8Array) => {
+            const id = block.join();
+            if (!cache.has(id)) cache.set(id, aesTrace(block, k).at(-1)!.state);
+            return cache.get(id)!;
+          };
+          const [ecb, ctr] = [new Uint8Array(N * N), new Uint8Array(N * N)];
+          for (let i = 0; i < N * N; i += 16) {
+            const block = grey.slice(i, i + 16);
+            ecb.set(enc(block), i);
+            const count = new Uint8Array(16);
+            new DataView(count.buffer).setUint32(12, i / 16);
+            ctr.set(enc(count).map((v, j) => v ^ block[j]), i);
+          }
+          row.replaceChildren(
+            paint(grey, "Original", "A flat drawing with many identical blocks."),
+            paint(ecb, "Separate blocks (ECB)", "Encrypted, but you can still tell what it is. Never use this."),
+            paint(ctr, "Counter mode (CTR)", "Looks like noise. GCM is this plus a tamper check."),
+          );
+        };
+        draw();
+      },
+    },
+  ],
+  "sha-256": [
+    {
+      title: "Mine a block",
+      intro: "Bitcoin miners look for a number that, added to their data, gives a hash starting with zeros. Hashes can't be steered, so the only way is to keep guessing.",
+      mount(box, signal) {
+        const data = input(box, "Block data", "Alice pays Bob 5 coins", 40, () => {});
+        const zeros = plainSlider(box, "Leading zeros wanted", 1, 5, 3, () => {});
+        const out = el("div", "readout");
+        let run = 0;
+        const go = button("Start mining", () => {
+          const id = ++run;
+          const [text, goal] = [data.value, "0".repeat(zeros.valueAsNumber)];
+          const start = performance.now();
+          let n = 0;
+          // Work in short bursts so the page stays responsive.
+          const burst = () => {
+            if (signal.aborted || id !== run) return;
+            const until = performance.now() + 12;
+            let hash = "";
+            do hash = toHex(sha256(utf8(`${text} ${n++}`)));
+            while (!hash.startsWith(goal) && performance.now() < until);
+            const done = hash.startsWith(goal);
+            out.replaceChildren(
+              el("p", "", done ? `✓ Found it: the number is ${num(n - 1)}` : `Trying ${num(n)} …`),
+              el("p", "math", hash),
+              el("p", "", done ? `${num(n)} guesses in ${ms(performance.now() - start)}. On average it takes ${num(16 ** goal.length)}.` : ""),
+            );
+            if (!done) setTimeout(burst);
+          };
+          burst();
+        });
+        box.append(go, out);
+        go.click();
+        box.append(rich("p", "", "Each extra zero makes it 16 times harder, but anyone can check the answer with a single hash."));
+      },
+    },
+  ],
+  lattices: [
+    {
+      title: "Send a letter",
+      intro: "A letter is 8 bits, so it is sent as 8 separate encryptions, each using a random choice of rows. Turn up the errors to find where decryption starts to fail.",
+      mount(box) {
+        const letter = input(box, "Letter", "K", 1, () => draw());
+        const size = plainSlider(box, "Size of the errors", 0, 12, 1, () => draw());
+        const out = el("div");
+        const note = el("p", "verdict");
+        box.append(button("Encrypt again with new random rows", () => draw()), note, out);
+        const draw = () => {
+          const code = Math.min((letter.value || " ").charCodeAt(0), 255);
+          const b = lwe(A, S, [1, -1, 2, 0, -2, 1].map((v) => v * size.valueAsNumber), 97);
+          let back = 0;
+          const rows = Array.from({ length: 8 }, (_, i) => {
+            const bit = (code >> (7 - i)) & 1;
+            const mask = 1 + rand(63);
+            const { u, v } = lweEncrypt(A, b, [0, 1, 2, 3, 4, 5].filter((r) => (mask >> r) & 1), bit, 97);
+            const dec = lweDecrypt(u, v, S, 97);
+            back = back * 2 + dec.bit;
+            return [String(bit), `(${u.join(", ")}), ${v}`, String(dec.left), `${dec.bit} ${dec.bit === bit ? "✓" : "✗"}`];
+          });
+          out.replaceChildren(table("", rows, ["Bit", "Sent: u, v", "After subtracting", "Read as"]));
+          note.textContent = back === code
+            ? `✓ Received “${String.fromCharCode(back)}” correctly.`
+            : "✗ Garbled: the errors piled up past a quarter of 97, so some bits were misread.";
+        };
+        draw();
+        box.append(rich("p", "", "Real settings are chosen carefully: errors large enough to stop an attacker, but small enough that ML-KEM fails less than once in 2^138 tries."));
+      },
+    },
+  ],
+  "hash-signatures": [
+    {
+      title: "Forge a signature",
+      intro: "Someone signed two different messages with the same one-time key. Choose them, and see what else you can now sign without knowing the rest of the key.",
+      mount(box) {
+        const secrets = lamportSecrets(4);
+        const show = (v: number) => v.toString(2).padStart(4, "0");
+        const one = plainSlider(box, "First message", 0, 15, 11, () => draw(), show);
+        const two = plainSlider(box, "Second message", 0, 15, 6, () => draw(), show);
+        const out = el("div");
+        box.append(out);
+        const draw = () => {
+          const [a, b] = [show(one.valueAsNumber), show(two.valueAsNumber)];
+          const forged = Array.from({ length: 16 }, (_, v) => show(v)).filter((m) => m !== a && m !== b && [...m].every((c, i) => c === a[i] || c === b[i]));
+          const chips = el("div", "chips");
+          chips.append(...forged.map((m) => el("span", "", m)));
+          const known = [0, 1, 2, 3].reduce((n, i) => n + (a[i] === b[i] ? 1 : 2), 0);
+          out.replaceChildren(
+            el("p", "verdict", a === b ? "Same message twice: nothing new was revealed." : `${known} of 8 secrets are now public. You can forge ${forged.length} new ${forged.length === 1 ? "message" : "messages"}${forged.length ? ":" : "."}`),
+            chips,
+          );
+          if (forged.length) {
+            const m = forged[0];
+            out.append(el("p", "", `For example, ${m} is signed by revealing ${[...m].map((c, i) => toHex(secrets[i][+c].slice(0, 2))).join(", ")}, all of which you have seen.`));
+          }
+        };
+        draw();
+      },
+    },
+  ],
+  codes: [
+    {
+      title: "Send text over a noisy line",
+      intro: "The same message is sent twice, once bare and once with the 7-bit code. Turn up the noise and compare what arrives.",
+      mount(box) {
+        const msg = input(box, "Text to send", "Meet me at the station at noon", 40, () => draw());
+        const noise = plainSlider(box, "Chance that each bit flips", 0, 15, 3, () => draw(), (v) => `${v}%`);
+        const out = el("div", "readout");
+        box.append(button("Send again", () => draw()), out);
+        const noisy = (bits: number[]) => bits.map((b) => (rand(100) < noise.valueAsNumber ? b ^ 1 : b));
+        const draw = () => {
+          const codesOf = [...msg.value].map((c) => Math.min(c.charCodeAt(0), 126));
+          const halves = codesOf.flatMap((c) => [c >> 4, c & 15]).map((v) => [8, 4, 2, 1].map((m) => (v & m ? 1 : 0)));
+          const value = (b: number[]) => b[0] * 8 + b[1] * 4 + b[2] * 2 + b[3];
+          const text = (parts: number[][]) => Array.from({ length: parts.length / 2 }, (_, i) => {
+            const c = value(parts[2 * i]) * 16 + value(parts[2 * i + 1]);
+            return c >= 32 && c < 127 ? String.fromCharCode(c) : "▯";
+          }).join("");
+          const bare = text(halves.map(noisy));
+          const fixed = text(halves.map((h) => {
+            const got = noisy(encode(h));
+            const at = locateError(got);
+            return got.map((b, i) => (i === at ? b ^ 1 : b));
+          }));
+          const wrong = (t: string) => `${[...t].filter((c, i) => c.charCodeAt(0) !== codesOf[i]).length} of ${codesOf.length} characters wrong`;
+          out.replaceChildren(
+            el("h4", "", `Without the code: ${wrong(bare)}`), el("p", "math", bare),
+            el("h4", "", `With the code: ${wrong(fixed)}`), el("p", "math", fixed),
+          );
+        };
+        draw();
+        box.append(rich("p", "", "At high noise two bits in a group often flip together, which this small code can't repair."));
+      },
+    },
+  ],
+};

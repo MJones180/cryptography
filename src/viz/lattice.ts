@@ -29,8 +29,9 @@ const equation = (...parts: (HTMLElement | string)[]) => {
 export const lattice: Viz = {
   id: "lattices",
   name: "Lattices (ML-KEM)",
+  full: "ML-KEM, short for Module-Lattice-Based Key-Encapsulation Mechanism",
   group: "New and growing",
-  job: "Quantum-safe keys and signatures",
+  job: "Quantum-safe keys",
   quick: "A lattice is a regular grid of points. Finding the grid point nearest to a given spot is easy with a tidy description of the grid and very hard with a messy one, once there are hundreds of dimensions. The version in use hides a secret behind equations with small deliberate errors.",
   facts: {
     used: "Growing fast. ML-KEM already protects a large share of web traffic, usually alongside X25519. ML-DSA signatures are following.",
@@ -133,7 +134,7 @@ export const lattice: Viz = {
         { title: "Turn it into equations", quick: "In practice the grid is written as a table of numbers. Multiply it by a secret list.", math: [`Row 1: 14×23 + 83×7 + 5×58 + 61×91 = ${14 * 23 + 83 * 7 + 5 * 58 + 61 * 91} → ${clean[0]} (mod 97)`],
           detail: ["The rest of the steps are a miniature of how ML-KEM works. “mod 97” means keep the remainder after dividing by 97.", "If we published these exact answers, anyone could solve for the secret with school algebra."] },
         { title: "Add small errors", quick: "Nudge each answer slightly. The table and nudged answers are the public key.", math: [`b = A × s + e`, `Row 1: ${clean[0]} + (${e[0]}) → ${b[0]}`],
-          detail: ["The secret list and the errors both stay private. The name for this puzzle is “learning with errors”."] },
+          detail: ["The secret list and the errors both stay private. The name for this puzzle is “learning with errors”, or LWE."] },
         { title: "See why an attacker is stuck", quick: "Solving the equations as usual blows the small errors up into nonsense.", math: [`Attacker gets ${guess.join(", ")}`, `Real secret  ${S.join(", ")}`],
           detail: ["Solving means multiplying and subtracting rows, and each operation enlarges the errors until they cover the full range from 0 to 96.", "Set the error size to 0 to see the attack succeed. This toy is small enough to break by guessing, but real sizes aren't."] },
         { title: "Encrypt one bit", quick: "Add up a random few public rows. To send a 1, also add 48, about half of 97.", math: [`Rows ${ROWS.map((r) => r + 1).join(", ")} added: u = (${u.join(", ")})`, `v = ${ROWS.map((r) => b[r]).join(" + ")} + ${bit.value} × 48 → ${v} (mod 97)`, `Send u and v`],

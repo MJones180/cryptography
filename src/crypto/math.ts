@@ -18,14 +18,16 @@ export function powSteps(base: number, exp: number, n: number): string[] {
   const squares: string[] = [];
   const used: number[] = [];
   let b = mod(base, n);
+  let prev = b;
   for (let bit = 1; bit <= exp; bit *= 2) {
-    squares.push(`${base}${sup(bit)} → ${b}`);
+    squares.push(bit === 1 ? `${base}${sup(1)} → ${b}` : `${base}${sup(bit)} = ${prev} × ${prev} → ${b}`);
     if (Math.floor(exp / bit) % 2 === 1) used.push(b);
+    prev = b;
     b = (b * b) % n;
   }
   return [
-    `Keep squaring, taking the remainder each time: ${squares.join(",  ")}`,
-    `Multiply the ones that add up to ${exp}: ${used.join(" × ")} → remainder ${modPow(base, exp, n)}`,
+    `Square again and again, keeping the remainder mod ${n}:\n${squares.join("\n")}`,
+    `Multiply those whose powers add up to ${exp}:\n${used.join(" × ")} → remainder ${modPow(base, exp, n)}`,
   ];
 }
 

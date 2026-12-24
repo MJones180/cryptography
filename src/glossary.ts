@@ -1,0 +1,93 @@
+/** Every short name used in the app. `rich` text marks these, and each page lists the ones it uses. */
+export const ACRONYMS: Record<string, string> = {
+  "3DES": "Triple Data Encryption Standard",
+  AES: "Advanced Encryption Standard",
+  BLS: "Boneh–Lynn–Shacham, its three inventors",
+  CTR: "Counter mode",
+  DES: "Data Encryption Standard",
+  DH: "Diffie–Hellman, its two inventors",
+  DSA: "Digital Signature Algorithm",
+  ECB: "Electronic Codebook mode",
+  ECC: "Elliptic Curve Cryptography",
+  ECDH: "Elliptic Curve Diffie–Hellman",
+  ECDSA: "Elliptic Curve Digital Signature Algorithm",
+  Ed25519: "Signatures on an Edwards curve using the prime 2^255 − 19",
+  "FN-DSA": "FFT over NTRU-Lattice-Based Digital Signature Algorithm (Falcon)",
+  GCM: "Galois/Counter Mode",
+  HMAC: "Hash-based Message Authentication Code",
+  HQC: "Hamming Quasi-Cyclic",
+  HTTPS: "Hypertext Transfer Protocol Secure",
+  LMS: "Leighton–Micali Signature",
+  LWE: "Learning With Errors",
+  MD5: "Message Digest 5",
+  "ML-DSA": "Module-Lattice-Based Digital Signature Algorithm (Dilithium)",
+  "ML-KEM": "Module-Lattice-Based Key-Encapsulation Mechanism (Kyber)",
+  NIST: "National Institute of Standards and Technology, the US agency that sets these standards",
+  NTRU: "Nth-degree Truncated polynomial Ring Units",
+  OAEP: "Optimal Asymmetric Encryption Padding",
+  "P-256": "A NIST curve built on a 256-bit prime",
+  PGP: "Pretty Good Privacy, an email encryption program",
+  PSS: "Probabilistic Signature Scheme",
+  RC4: "Rivest Cipher 4",
+  RSA: "Rivest–Shamir–Adleman, its three inventors",
+  SHA: "Secure Hash Algorithm",
+  SIKE: "Supersingular Isogeny Key Encapsulation",
+  "SLH-DSA": "Stateless Hash-Based Digital Signature Algorithm (SPHINCS+)",
+  SSH: "Secure Shell, for logging in to remote computers",
+  VPN: "Virtual Private Network",
+  X25519: "Diffie–Hellman on Curve25519, named after its prime 2^255 − 19",
+  XMSS: "eXtended Merkle Signature Scheme",
+  XOR: "Exclusive or: 1 when two bits differ, 0 when they match",
+};
+
+export const TERMS: Record<string, string> = {
+  "Bit and byte": "A bit is a single 0 or 1. A byte is 8 bits, enough for a number from 0 to 255 or one letter.",
+  Cipher: "A method for scrambling a message with a key so it can be unscrambled later.",
+  Ciphertext: "The scrambled message. The readable original is the plaintext.",
+  "Digital signature": "A value only the private key's owner can make, and anyone can check with the public key.",
+  Exponent: "How many times to multiply a number by itself: 2^5 = 2 × 2 × 2 × 2 × 2 = 32.",
+  Factor: "A number that divides another evenly. 7 is a factor of 77.",
+  Hash: "A fixed-size fingerprint of some data. It can't be turned back into the data.",
+  Hex: "Counting in sixteens with the digits 0–9 and a–f. Two hex digits hold one byte.",
+  "Key agreement": "Two people creating a shared secret over a channel that others can hear.",
+  "mod (modulo)": "The remainder after dividing. 17 mod 5 = 2, because 17 = 3 × 5 + 2.",
+  Nonce: "A number used only once, so that repeating a message doesn't repeat its ciphertext.",
+  Padding: "Extra data added to fill a block or to add randomness.",
+  Prime: "A whole number above 1 that only 1 and itself divide evenly: 2, 3, 5, 7, 11 and so on.",
+  "Public and private key": "A matched pair. Share the public one freely. Keep the private one to yourself.",
+  "Shor's algorithm": "A quantum method that would break RSA, Diffie–Hellman and elliptic curves on a large enough machine.",
+  "Symmetric encryption": "Both sides use the same secret key, as in AES.",
+  "128-bit security": "Breaking it takes about 2^128 steps, far beyond all the computers on Earth.",
+};
+
+const names = Object.keys(ACRONYMS).sort((a, b) => b.length - a.length).join("|");
+const FIND = new RegExp(`(?<![\\w-])(${names})(?=s?(?![A-Za-z]))`, "g");
+
+/** The short names appearing in some text, in alphabetical order. */
+export const acronymsIn = (text: string): string[] =>
+  [...new Set([...text.matchAll(FIND)].map((m) => m[1]))].sort((a, b) => a.localeCompare(b));
+
+const SUPERS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇ";
+const PLAIN = "0123456789ab";
+
+/** Fills an element with text, giving exponents readable superscripts and acronyms a hover explanation. */
+export function fill(node: HTMLElement, text: string): HTMLElement {
+  const seen = new Set<string>();
+  const parts = new RegExp(`${FIND.source}|\\^(\\d+)|([${SUPERS}]+)`, "g");
+  let from = 0;
+  for (const m of text.matchAll(parts)) {
+    const [whole, name, power, raised] = m;
+    if (name && seen.has(name)) continue;
+    node.append(text.slice(from, m.index));
+    const child = document.createElement(name ? "abbr" : "sup");
+    if (name) {
+      seen.add(name);
+      child.textContent = name;
+      child.dataset.tip = `${name}: ${ACRONYMS[name].replace(/\^255/, "²⁵⁵")}`;
+    } else child.textContent = power ?? [...raised].map((c) => PLAIN[SUPERS.indexOf(c)]).join("");
+    node.append(child);
+    from = m.index + whole.length;
+  }
+  node.append(text.slice(from));
+  return node;
+}

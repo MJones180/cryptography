@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { aesTrace } from "../src/crypto/aes";
 import { primitiveRoot } from "../src/crypto/dh";
 import { addReal, curvePoints, multiples } from "../src/crypto/ecc";
+import { acronymsIn } from "../src/glossary";
 import { encode, locateError } from "../src/crypto/hamming";
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../src/crypto/lamport";
 import { babai, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis } from "../src/crypto/lattice";
@@ -95,5 +96,11 @@ describe("toy algorithms", () => {
       expect(climb(l, i, authPath(t, i)).at(-1)).toEqual(t[3][0]);
       expect(climb(utf8("forged"), i, authPath(t, i)).at(-1)).not.toEqual(t[3][0]);
     });
+  });
+});
+
+describe("acronyms", () => {
+  it("finds whole names only, longest first", () => {
+    expect(acronymsIn("ECDSA, ML-KEM-768 and SHA-256 over VPNs; not DSAX")).toEqual(["ECDSA", "ML-KEM", "SHA", "VPN"]);
   });
 });

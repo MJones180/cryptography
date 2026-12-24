@@ -3,7 +3,6 @@ import { mod, modInv } from "../crypto/math";
 import { dot, line, slider, svg, tag, text, type Viz } from "../ui";
 
 const REAL = { a: -2, b: 2 };
-const P: Point = { x: -1, y: Math.sqrt(3) };
 const FINITE = { a: 1, b: 4, p: 97 };
 const PTS = curvePoints(FINITE);
 const G: Point = { x: 0, y: 2 };
@@ -14,7 +13,8 @@ const xy = (Q: MaybePoint, digits = 0) => (Q ? `(${Q.x.toFixed(digits)}, ${Q.y.t
 
 export const ecc: Viz = {
   id: "elliptic-curves",
-  name: "Elliptic curves",
+  name: "Elliptic curves (ECC)",
+  full: "ECC, short for Elliptic Curve Cryptography",
   group: "Used everywhere",
   job: "Agreeing on a key, signatures",
   quick: "Start at a point on a curve and hop to a new point, over and over, by a simple drawing rule. Your private key is the number of hops; your public key is where you land. Seeing the landing spot doesn't reveal how many hops it took.",
@@ -30,9 +30,24 @@ export const ecc: Viz = {
     { title: "What can go wrong", text: "ECDSA needs a fresh random number for every signature. Sony reused one on the PlayStation 3, and that exposed its private signing key. Ed25519 avoids the problem by design." },
   ],
   mount(ctx) {
+    let P: Point = { x: -1, y: Math.sqrt(3) };
     const n = slider(ctx, { label: "Number of hops", min: 2, max: 8, value: 4, play: 900 }, () => redraw());
     const k = slider(ctx, { label: "Alice's private key k", min: 2, max: ORDER - 1, value: 13, play: 350 }, () => redraw());
     const j = slider(ctx, { label: "Bob's private key", min: 2, max: ORDER - 1, value: 29 }, () => redraw());
+
+    // Dragging slides P along the curve.
+    const move = (e: PointerEvent) => {
+      if (ctx.step < 2 || ctx.step > 5 || (e.type === "pointermove" && !e.buttons)) return;
+      const box = ctx.stage.getBoundingClientRect();
+      const x = Math.min(Math.max(((e.clientX - box.left) / box.width) * 8 - 3, -1.7), 2);
+      P = { x, y: Math.sqrt(f(x)) * (e.clientY - box.top > box.height / 2 ? -1 : 1) };
+      redraw();
+    };
+    ctx.stage.addEventListener("pointerdown", (e) => {
+      if (ctx.step >= 2 && ctx.step <= 5) ctx.stage.setPointerCapture(e.pointerId);
+      move(e);
+    });
+    ctx.stage.addEventListener("pointermove", move);
 
     const drawReal = (w: number, h: number, hops: number, stage: "curve" | "point" | "hop") => {
       const [x0, x1] = [-3, 5];
@@ -47,7 +62,7 @@ export const ecc: Viz = {
       });
       const outline = [...[...upper].reverse(), ...upper.map((p) => ({ x: p.x, y: -p.y }))];
       let s = line(0, Y(0), w, Y(0), "axis") + `<path class="curve" d="M${outline.map((p) => `${X(p.x)} ${Y(p.y)}`).join("L")}"/>`;
-      if (stage === "curve") return s + text(12, Y(0) - 10, "mirror line", "muted", "start");
+      if (stage === "curve") return s + text(w - 12, Y(0) - 10, "mirror line", "muted", "end");
       const all: MaybePoint[] = [P];
       while (all.length < hops) all.push(addReal(all[all.length - 1], P, REAL.a));
       const Q = all[all.length - 1];
@@ -75,11 +90,12 @@ export const ecc: Viz = {
       for (const Q of PTS) s += dot(X(Q.x), Y(Q.y), 4, "node", xy(Q));
       if (trail.length > 1) s += `<path class="stroke secret thin" d="M${trail.map((Q) => `${X(Q.x)} ${Y(Q.y)}`).join("L")}"/>`;
       s += marks.map(([Q, , role]) => dot(X(Q.x), Y(Q.y), 9, `fill ${role}`)).join("");
-      return s + marks.map(([Q, name]) => tag(X(Q.x), Y(Q.y), name, w)).join("");
+      return s + marks.map(([Q, name, role]) => tag(X(Q.x), Y(Q.y), name, w, Y(Q.y) < 44 || (role === "result" && Y(Q.y) < h - 44))).join("");
     };
 
     const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
+      ctx.stage.classList.toggle("draggable", at >= 2 && at <= 5);
       n.show(at === 5);
       k.show(at >= 7);
       j.show(at === 8);
@@ -107,7 +123,7 @@ export const ecc: Viz = {
       return [
         { title: "Draw the curve", quick: "All points that fit one equation. The bottom half mirrors the top.", math: ["y² = x³ − 2x + 2"],
           detail: ["“Elliptic” is a historical name; the curve isn't an ellipse. Two features matter: it is symmetric top to bottom, and a straight line through two of its points meets it in one more place (apart from vertical lines)."] },
-        { title: "Pick a starting point", quick: "This point is public. Everyone uses the same one.", math: [`P = ${xy(P, 2)}`],
+        { title: "Pick a starting point", quick: "This point is public, and everyone uses the same one. Drag P to try others.", math: [`P = ${xy(P, 2)}`],
           detail: ["Real standards fix both the curve and this point, so all users share them."] },
         { title: "First hop: add P to itself", quick: "Draw the line that just touches the curve at P. Where it hits again, mirror to the other half.", math: [`2P = ${xy(addReal(P, P, REAL.a), 2)}`],
           detail: ["The orange line only touches at P, so it is called a tangent. It crosses the curve in one other place, the open circle. Flip that straight across the mirror line and you have 2P.", "This is called “adding” because it follows the usual rules of addition: the order and grouping of hops don't matter."] },

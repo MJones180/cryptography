@@ -6,8 +6,9 @@ const NAMES = ["d1", "d2", "d3", "d4", "p1", "p2", "p3"];
 export const codes: Viz = {
   id: "codes",
   name: "Error-correcting codes",
+  full: "Used by Classic McEliece, after Robert McEliece",
   group: "Less common",
-  job: "Quantum-safe encryption (McEliece)",
+  job: "Quantum-safe encryption",
   quick: "Codes add spare bits so that damaged messages can be repaired. McEliece encryption damages the message on purpose. Repairing it is easy if you know the code's hidden structure, and hopeless if you don't.",
   facts: {
     used: "Rare for encryption, because the public keys are huge. The repair codes themselves are in every phone, disk and QR code.",

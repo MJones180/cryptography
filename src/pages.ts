@@ -1,18 +1,5 @@
-import { el } from "./ui";
-
-const list = (cls: string, rows: string[][], head: string[]) => {
-  const table = el("table", cls);
-  [head, ...rows].forEach((cells, r) => {
-    const tr = el("tr");
-    tr.append(...cells.map((c, i) => {
-      const cell = el(r && i ? "td" : "th", "", c);
-      cell.dataset.label = head[i];
-      return cell;
-    }));
-    table.append(tr);
-  });
-  return table;
-};
+import { ACRONYMS, TERMS } from "./glossary";
+import { el, rich, table } from "./ui";
 
 const OTHERS: [title: string, rows: string[][]][] = [
   ["Encrypting data, like AES", [
@@ -52,18 +39,18 @@ const OTHERS: [title: string, rows: string[][]][] = [
 export function others(main: HTMLElement): void {
   main.replaceChildren(
     el("h1", "", "Other algorithms"),
-    el("p", "lead", "The eight in the menu cover the main ideas and nearly everything you use day to day. These are the other names you may come across, and how much each is used."),
+    rich("p", "lead", "The eight in the menu cover the main ideas and nearly everything you use day to day. These are the other names you may come across, and how much each is used."),
   );
   for (const [title, rows] of OTHERS) {
     const card = el("section", "card");
-    card.append(el("h2", "", title), list("others", rows, ["Name", "How common", "What it is"]));
+    card.append(el("h2", "", title), table("others", rows, ["Name", "How common", "What it is"]));
     main.append(card);
   }
 }
 
 export function compare(main: HTMLElement): void {
   const card = el("section", "card");
-  card.append(list("", [
+  card.append(table("", [
     ["RSA-3072", "Encryption, signatures", "Factoring", "384 bytes", "384 bytes", "✗ Broken"],
     ["DH-3072", "Key agreement", "Discrete logarithm", "384 bytes", "384 bytes", "✗ Broken"],
     ["X25519 (curve)", "Key agreement", "Curve discrete logarithm", "32 bytes", "32 bytes", "✗ Broken"],
@@ -75,7 +62,7 @@ export function compare(main: HTMLElement): void {
   ], ["Scheme", "Job", "Rests on", "Public key", "What gets sent", "Quantum computer"]));
   main.replaceChildren(
     el("h1", "", "Side by side"),
-    el("p", "lead", "All of these offer roughly 128-bit security. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
+    rich("p", "lead", "All of these offer roughly 128-bit security. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
     card,
   );
 }
@@ -97,14 +84,28 @@ export function start(main: HTMLElement): void {
       a.href = `#${id}`;
       return a;
     }));
-    card.append(el("h2", "", title), el("p", "", body), row);
+    card.append(el("h2", "", title), rich("p", "", body), row);
     grid.append(card);
   }
   const tip = el("section", "promo");
   tip.append(el("p", "", "The big idea behind public keys: some things are easy to do and very hard to undo. Each algorithm picks a different one."));
   main.replaceChildren(
     el("h1", "", "How cryptography fits together"),
-    el("p", "lead", "No single algorithm does everything. Each time you open an https:// page, several of them work as a team, in about this order."),
+    rich("p", "lead", "No single algorithm does everything. Each time you open an https:// page, several of them work as a team, in about this order."),
     grid, tip,
+  );
+}
+
+export function glossary(main: HTMLElement): void {
+  const section = (title: string, entries: Record<string, string>, head: string[]) => {
+    const card = el("section", "card");
+    card.append(el("h2", "", title), table("terms", Object.entries(entries).sort(([a], [b]) => a.localeCompare(b)), head));
+    return card;
+  };
+  main.replaceChildren(
+    el("h1", "", "Glossary"),
+    el("p", "lead", "Every short name and technical word used here. On other pages, hover over or tap an underlined short name to see what it stands for."),
+    section("Short names", ACRONYMS, ["Name", "Stands for"]),
+    section("Words", TERMS, ["Word", "Meaning"]),
   );
 }

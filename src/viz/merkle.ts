@@ -12,6 +12,7 @@ const short = (b: Uint8Array) => toHex(b.slice(0, 2));
 export const merkle: Viz = {
   id: "hash-signatures",
   name: "Hash-based signatures",
+  full: "SLH-DSA, short for Stateless Hash-Based Digital Signature Algorithm",
   group: "Less common",
   job: "Quantum-safe signatures",
   quick: "Publish the hashes of some secret values. To sign, reveal the secrets that match your message; anyone can hash them and check. Each set works only once, so a tree of hashes bundles many sets under one short public key.",

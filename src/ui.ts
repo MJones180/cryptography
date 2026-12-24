@@ -1,3 +1,5 @@
+import { fill } from "./glossary";
+
 /** One stage of an algorithm. `math` holds the working with the current numbers. */
 export interface Step {
   title: string;
@@ -26,6 +28,8 @@ export interface Ctx {
 export interface Viz {
   id: string;
   name: string;
+  /** What the name or its acronym stands for. */
+  full: string;
   group: "Used everywhere" | "New and growing" | "Less common";
   /** What it's for, shown under the name in the menu. */
   job: string;
@@ -44,6 +48,42 @@ export const el = (tag: string, cls = "", text = ""): HTMLElement => {
   node.textContent = text;
   return node;
 };
+
+/** Like `el`, with readable exponents and explained acronyms. */
+export const rich = (tag: string, cls: string, text: string): HTMLElement => fill(el(tag, cls), text);
+
+/** A table that stacks into labelled rows on phones. */
+export function table(cls: string, rows: string[][], head: string[]): HTMLElement {
+  const node = el("table", cls);
+  [head, ...rows].forEach((cells, r) => {
+    const tr = el("tr");
+    tr.append(...cells.map((c, i) => {
+      const cell = rich(r && i ? "td" : "th", "", c);
+      cell.dataset.label = head[i];
+      return cell;
+    }));
+    node.append(tr);
+  });
+  return node;
+}
+
+/** A labelled slider outside the picture panel. */
+export function plainSlider(box: HTMLElement, label: string, min: number, max: number, value: number, onChange: () => void, format = String as (v: number) => string): HTMLInputElement {
+  const wrap = el("div", "field");
+  const lab = el("label", "", label) as HTMLLabelElement;
+  const input = document.createElement("input");
+  input.type = "range";
+  input.id = lab.htmlFor = `control-${++uid}`;
+  Object.assign(input, { min: String(min), max: String(max), value: String(value) });
+  const out = el("output", "", format(value));
+  input.addEventListener("input", () => {
+    out.textContent = format(input.valueAsNumber);
+    onChange();
+  });
+  wrap.append(lab, input, out);
+  box.append(wrap);
+  return input;
+}
 
 let uid = 0;
 function field(ctx: Ctx, label: string, input: HTMLElement): HTMLElement {
@@ -169,7 +209,7 @@ export const showField = (input: HTMLElement, on: boolean): void => {
 /** Large centred lines of working, for steps that are arithmetic rather than a picture. */
 export function board(lines: [text: string, role?: Role][], caption = ""): HTMLElement {
   const box = el("div", "board");
-  box.append(...lines.map(([t, role]) => el("p", role ?? "", t)));
+  box.append(...lines.map(([t, role]) => rich("p", role ?? "", t)));
   if (caption) box.append(el("small", "", caption));
   return box;
 }
@@ -189,9 +229,11 @@ export const text = (x: number, y: number, s: string | number, cls = "", anchor 
   `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${s}</text>`;
 
 /** A label kept inside the drawing, above its point unless told otherwise. */
-export const tag = (x: number, y: number, s: string, w: number, below = y < 28): string => {
-  const half = s.length * 4.2 + 4;
-  return text(Math.min(Math.max(x, half), w - half), below ? y + 24 : y - 13, s, "tag");
+export const tag = (x: number, y: number, s: string, w: number, below = y < 44): string => {
+  const half = s.length * 4.6 + 10;
+  const cx = Math.min(Math.max(x, half + 2), w - half - 2);
+  const cy = below ? y + 28 : y - 26;
+  return `<rect x="${cx - half}" y="${cy - 14}" width="${half * 2}" height="28" rx="14" class="tagbox"/>${text(cx, cy + 6, s, "tag")}`;
 };
 
 /** One floating tooltip for anything carrying data-tip. */
@@ -199,12 +241,15 @@ export function installTooltip(): void {
   const tip = el("div", "tooltip");
   tip.hidden = true;
   document.body.append(tip);
-  document.addEventListener("pointermove", (e) => {
+  const show = (e: PointerEvent) => {
     const target = (e.target as Element).closest?.("[data-tip]");
     tip.hidden = !target;
     if (!target) return;
     tip.textContent = target.getAttribute("data-tip");
     tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
     tip.style.top = `${Math.max(e.clientY - tip.offsetHeight - 10, 4)}px`;
-  });
+  };
+  document.addEventListener("pointermove", show);
+  document.addEventListener("pointerdown", show);
+  addEventListener("scroll", () => (tip.hidden = true), { passive: true });
 }

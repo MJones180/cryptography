@@ -11,7 +11,10 @@ npm run build   # type-check and bundle into dist/
 
 - `src/crypto/`: the algorithms, with no display code
 - `src/viz/`: one file per picture; add a new one to `src/viz/index.ts`
-- `src/pages.ts`: the start, other-algorithms and comparison pages
+- `src/play.ts`: the hands-on extras, such as cracking a key or mining a block
+- `src/quiz.ts`: the questions on each page
+- `src/glossary.ts`: what every acronym and term means; text is linked to it automatically
+- `src/pages.ts`: the start, other-algorithms, comparison and glossary pages
 - `src/ui.ts`: shared controls and SVG helpers
 
 RSA, Diffie–Hellman, curves, lattices and codes use toy-sized numbers. AES-128 and SHA-256 are the real algorithms, but nothing here is safe for protecting data.

@@ -13,6 +13,7 @@ const bin = (v: number) => v.toString(2).padStart(8, "0");
 export const aes: Viz = {
   id: "aes",
   name: "AES",
+  full: "Advanced Encryption Standard",
   group: "Used everywhere",
   job: "Encrypting the actual data",
   quick: "Both sides share one secret key. AES arranges the message in a 4 × 4 square of bytes and scrambles it with four simple moves, repeated for 10 rounds. With the key, every move can be run in reverse.",
@@ -29,7 +30,7 @@ export const aes: Viz = {
   ],
   mount(ctx) {
     const plain = textInput(ctx, "Message (up to 16 bytes)", "attack at dawn!!", 16, () => redraw());
-    const key = textInput(ctx, "Key (up to 16 bytes)", "a secret key 123", 16, () => redraw());
+    const key = textInput(ctx, "Key (up to 16 bytes)", "sixteen-byte key", 16, () => redraw());
     const rounds = slider(ctx, { label: "Rounds completed", min: 0, max: 10, value: 3, play: 700 }, () => redraw());
 
     const grid = (state: number[], title: string, cls: (i: number) => string, tip?: (i: number) => string) => {
