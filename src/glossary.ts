@@ -1,6 +1,7 @@
 /** Every short name used in the app. `rich` text marks these, and each page lists the ones it uses. */
 export const ACRONYMS: Record<string, string> = {
   "3DES": "Triple Data Encryption Standard",
+  AEAD: "Authenticated Encryption with Associated Data: hides a message and detects tampering",
   AES: "Advanced Encryption Standard",
   BKZ: "Block Korkine–Zolotarev, a method for finding shorter lattice vectors",
   BLS: "Boneh–Lynn–Shacham, its three inventors",
@@ -30,11 +31,13 @@ export const ACRONYMS: Record<string, string> = {
   HTTPS: "Hypertext Transfer Protocol Secure",
   "IND-CCA2": "INDistinguishability under adaptive Chosen-Ciphertext Attack: secure even against someone who can have other ciphertexts decrypted",
   "IND-CPA": "INDistinguishability under Chosen-Plaintext Attack: ciphertexts reveal nothing, even for messages the attacker picks",
+  KDF: "Key Derivation Function, which turns a shared secret into keys",
   LLL: "Lenstra–Lenstra–Lovász, a fast lattice reduction method",
   LMS: "Leighton–Micali Signature",
   LWE: "Learning With Errors",
   MD5: "Message Digest 5",
   MDS: "Maximum Distance Separable: a matrix that spreads changes as far as possible",
+  MAC: "Message Authentication Code, a tag that proves a message came from someone with the key",
   "ML-DSA": "Module-Lattice-Based Digital Signature Algorithm (Dilithium)",
   "ML-KEM": "Module-Lattice-Based Key-Encapsulation Mechanism (Kyber)",
   NIST: "National Institute of Standards and Technology, the US agency that sets these standards",
@@ -92,7 +95,7 @@ const PLAIN = "0123456789ab";
 /** Fills an element with text, giving exponents readable superscripts and acronyms a hover explanation. */
 export function fill(node: HTMLElement, text: string): HTMLElement {
   const seen = new Set<string>();
-  const parts = new RegExp(`${FIND.source}|\\^([\\wα-ω]+|\\([^)]+\\))|_(\\w+|\\([^)]+\\))|([${SUPERS}]+)`, "g");
+  const parts = new RegExp(`${FIND.source}|\\^([\\wα-ω]+|\\([^)]+\\))|(?<![A-Za-z0-9]{2})_(\\w+|\\([^)]+\\))|([${SUPERS}]+)`, "g");
   let from = 0;
   for (const m of text.matchAll(parts)) {
     const [whole, name, power, low, raised] = m;

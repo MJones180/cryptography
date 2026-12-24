@@ -4,6 +4,7 @@ import { aesTrace } from "../src/crypto/aes";
 import { primitiveRoot } from "../src/crypto/dh";
 import { addReal, curvePoints, multiples } from "../src/crypto/ecc";
 import { CAPTIONS } from "../src/captions";
+import { missingGlyphs, storyIds } from "../src/story";
 import { LEVELS } from "../src/levels";
 import { acronymsIn } from "../src/glossary";
 import { encode, locateError } from "../src/crypto/hamming";
@@ -134,6 +135,8 @@ describe("McEliece on a 7-bit code", () => {
 describe("reading levels", () => {
   it("explains every step at both levels, with no notation in the simple text", () => {
     expect(Object.keys(LEVELS).sort()).toEqual(Object.keys(CAPTIONS).sort());
+    expect(storyIds.sort()).toEqual(Object.keys(CAPTIONS).sort());
+    expect(missingGlyphs()).toEqual([]);
     for (const [id, { like, lock, steps }] of Object.entries(LEVELS)) {
       expect(steps.length, id).toBe(CAPTIONS[id].length);
       for (const text of [like, lock, ...steps.flatMap(([what, why]) => [what, why])]) expect(text).not.toMatch(/[\^=φ×⊕√]|\bmod\b/);

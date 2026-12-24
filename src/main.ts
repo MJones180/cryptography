@@ -9,6 +9,7 @@ import { icon } from "./icons";
 import { choose, compare, glossary, others, start } from "./pages";
 import { PLAY } from "./play";
 import { quantum } from "./quantum";
+import { story } from "./story";
 import { QUIZ, type Quiz } from "./quiz";
 import { el, installTooltip, rich, type Ctx, type Step, type Viz } from "./ui";
 import { VIZZES } from "./viz";
@@ -113,7 +114,7 @@ function show(viz: Viz, first: number): void {
   }
   formal.append(defs);
   const like = plain(el("section", "like"));
-  like.append(el("h2", "", "Picture it like this"), el("p", "", words.like));
+  like.append(el("h2", "", "Picture it like this"), el("p", "", words.like), story(viz.id));
   const more = el("div", "more");
   more.append(...viz.more.map((n) => {
     const card = el("div", "card");

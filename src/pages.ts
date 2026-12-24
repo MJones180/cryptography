@@ -1,5 +1,6 @@
 import { ACRONYMS, TERMS } from "./glossary";
 import { handshake } from "./handshake";
+import { strengthChart } from "./strength";
 import { el, rich, table } from "./ui";
 
 const OTHERS: [title: string, rows: string[][]][] = [
@@ -49,20 +50,20 @@ export function others(main: HTMLElement): void {
   }
 }
 
-const NEEDS: [need: string, use: string, avoid: string, why: string][] = [
-  ["Store passwords", "Argon2id", "SHA-256 or MD5", "Password hashes should be slow, so that guessing is slow too."],
-  ["Encrypt files or messages with a shared key", "AES-256-GCM or ChaCha20-Poly1305", "AES in ECB mode", "Both choices also detect tampering. Never reuse a nonce with the same key."],
-  ["Connect to a server safely", "TLS 1.3, through a standard library", "Designing your own protocol", "It already combines key agreement, signatures and encryption correctly."],
-  ["Agree on a key with someone", "X25519, plus ML-KEM-768 where available", "Sending the key itself", "Using both keeps you safe if either one is ever broken."],
-  ["Sign a file or message", "Ed25519", "A plain hash", "Anyone can recompute a hash. Only you can make your signature."],
-  ["Check that a download is intact", "SHA-256", "MD5 or SHA-1", "Compare it with the hash published by the source. People can forge matching files for the older two."],
-  ["Prove a message came from someone sharing your key", "HMAC with SHA-256", "Hashing the key and message together", "The shortcut can be extended by an attacker. HMAC was designed to prevent that."],
-  ["Keep something secret for decades", "AES-256, with keys agreed using ML-KEM", "RSA or elliptic curves alone", "Data recorded today could be decrypted by a future quantum computer."],
+const NEEDS: [need: string, use: string, avoid: string, why: string, formal: string][] = [
+  ["Store passwords", "Argon2id", "SHA-256 or MD5", "Password hashes should be slow, so that guessing is slow too.", "Argon2id is specified in RFC 9106. Its lower-memory option is 64 MiB, 3 passes and 4 lanes. Use a unique random 16-byte salt per password, store the parameters with the hash, and tune the cost to your hardware."],
+  ["Encrypt files or messages with a shared key", "AES-256-GCM or ChaCha20-Poly1305", "AES in ECB mode", "Both choices also detect tampering. Never reuse a nonce with the same key.", "GCM takes a 96-bit nonce. With random nonces, stay below 2^32 messages per key (NIST SP 800-38D). XChaCha20-Poly1305 has a 192-bit nonce, so random ones are safe. Put headers in the associated data."],
+  ["Connect to a server safely", "TLS 1.3, through a standard library", "Designing your own protocol", "It already combines key agreement, signatures and encryption correctly.", "TLS 1.3 is RFC 8446. It allows only AEAD ciphers and forward-secret key exchange in full handshakes. Disable TLS 1.0 and 1.1, verify host names, and treat 0-RTT data as replayable."],
+  ["Agree on a key with someone", "X25519, plus ML-KEM-768 where available", "Sending the key itself", "Using both keeps you safe if either one is ever broken.", "Feed both shared secrets and the transcript into one KDF, as the X25519MLKEM768 group does. The result is secure if either part is. Neither side is authenticated until you add signatures or a MAC."],
+  ["Sign a file or message", "Ed25519", "A plain hash", "Anyone can recompute a hash. Only you can make your signature.", "Ed25519 (RFC 8032) derives its nonce deterministically, which removes ECDSA's nonce-reuse failure. Verifiers differ on edge cases, which matters for consensus systems. For quantum safety, use ML-DSA-65."],
+  ["Check that a download is intact", "SHA-256", "MD5 or SHA-1", "Compare it with the hash published by the source. People can forge matching files for the older two.", "This needs second-preimage resistance only when the publisher is honest, and collision resistance when they might not be. A hash served next to the file proves integrity, not origin. For origin, check a signature."],
+  ["Prove a message came from someone sharing your key", "HMAC with SHA-256", "Hashing the key and message together", "The shortcut can be extended by an attacker. HMAC was designed to prevent that.", "HMAC (RFC 2104, FIPS 198-1) is a PRF under mild assumptions on the compression function, and stays sound despite length extension. Use a random key of at least 32 bytes and compare tags in constant time."],
+  ["Keep something secret for decades", "AES-256, with keys agreed using ML-KEM", "RSA or elliptic curves alone", "Data recorded today could be decrypted by a future quantum computer.", "The threat is recording now and decrypting later, so key agreement needs to change first. Use ML-KEM-768 or 1024 in a hybrid with X25519. Signatures only need to be safe at the time they are checked."],
 ];
 
 export function choose(main: HTMLElement): void {
   const grid = el("div", "more");
-  for (const [need, use, avoid, why] of NEEDS) {
+  for (const [need, use, avoid, why, formal] of NEEDS) {
     const card = el("section", "card need");
     const dl = el("dl");
     for (const [label, value, cls] of [["✓ Use", use, "yes"], ["✗ Avoid", avoid, "no"]]) {
@@ -70,7 +71,7 @@ export function choose(main: HTMLElement): void {
       row.append(el("dt", "", label), rich("dd", "", value));
       dl.append(row);
     }
-    card.append(el("h2", "", need), dl, rich("p", "", why));
+    card.append(el("h2", "", need), dl, rich("p", "", why), rich("p", "formally adv", formal));
     grid.append(card);
   }
   const tip = el("section", "promo");
@@ -123,7 +124,8 @@ function sizeChart(): HTMLElement {
   return card;
 }
 
-export function compare(main: HTMLElement): void {
+export function compare(main: HTMLElement, signal: AbortSignal): void {
+  const [strength, draw] = strengthChart();
   const card = el("section", "card");
   card.append(table("", [
     ["RSA-3072", "Encryption, signatures", "Factoring", "384 bytes", "384 bytes", "✗ Broken"],
@@ -138,8 +140,11 @@ export function compare(main: HTMLElement): void {
   main.replaceChildren(
     el("h1", "", "Side by side"),
     rich("p", "lead", "All of these offer roughly 128-bit security. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
-    sizeChart(), card,
+    strength, sizeChart(), card,
   );
+  draw();
+  addEventListener("resize", draw, { signal });
+  addEventListener("levelchange", draw, { signal });
 }
 
 const JOBS = [

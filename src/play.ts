@@ -77,7 +77,9 @@ export const PLAY: Record<string, Play[]> = {
         box.append(out, note);
         const draw = () => {
           const letters = [...word.value.toLowerCase()].filter((c) => c >= "a" && c <= "z");
-          out.replaceChildren(table("", letters.map((c) => {
+          const locked = (c: string) => modPow(c.charCodeAt(0), key.e, key.n);
+          const easy = table("plain", letters.map((c) => [c, String(locked(c)), String.fromCharCode(modPow(locked(c), key.d, key.n))]), ["You type", "Locked", "Unlocked"]);
+          out.replaceChildren(easy, table("adv", letters.map((c) => {
             const m = c.charCodeAt(0);
             const enc = modPow(m, key.e, key.n);
             const back = modPow(enc, key.d, key.n);
@@ -109,12 +111,12 @@ export const PLAY: Record<string, Play[]> = {
           const got = print(arrived.value);
           const side = (role: string, title: string, lines: string[]) => {
             const col = el("div", role);
-            col.append(el("h4", "", title), ...lines.map((t) => rich("p", "", t)));
+            col.append(el("h4", "", title), ...lines.map((t) => rich("p", t.includes("mod n") ? "adv" : "", t)));
             sides.append(col);
           };
           sides.replaceChildren();
           side("secret", "Alice, with her private key", [`fingerprint = ${num(h)}`, `signature = fingerprint^d mod n`, `signature = ${num(sig)}`]);
-          side("public", "Anyone, with her public key", [`signature^e mod n = ${num(opened)}`, `fingerprint of what arrived = ${num(got)}`]);
+          side("public", "Anyone, with her public key", [`opened signature = ${num(opened)}`, `fingerprint of what arrived = ${num(got)}`, `signature^e mod n opens it`]);
           verdict.textContent = opened === got ? "✓ They match. Alice signed exactly this message." : "✗ They don't match. This is not the message Alice signed.";
         };
         draw();
