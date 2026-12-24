@@ -31,6 +31,7 @@ export const aes: Viz = {
   mount(ctx) {
     const plain = textInput(ctx, "Message (up to 16 bytes)", "attack at dawn!!", 16, () => redraw());
     const key = textInput(ctx, "Key (up to 16 bytes)", "sixteen-byte key", 16, () => redraw());
+    const byte = slider(ctx, { label: "Byte to follow", min: 1, max: 16, value: 2 }, () => redraw());
     const rounds = slider(ctx, { label: "Rounds completed", min: 0, max: 10, value: 3, play: 700 }, () => redraw());
 
     const grid = (state: number[], title: string, cls: (i: number) => string, tip?: (i: number) => string) => {
@@ -50,6 +51,11 @@ export const aes: Viz = {
     const redraw = ctx.onDraw(() => {
       const at = ctx.step;
       rounds.show(at === 7 || at === 8);
+      byte.show(at <= 6);
+      const pick = byte.value - 1;
+      const [r, c] = [pick % 4, Math.floor(pick / 4)];
+      // Where the byte sits once its row has slid left by r.
+      const moved = r + 4 * ((c - r + 4) % 4);
       const [p1, k] = [bytes16(plain.value), bytes16(key.value)];
       const p2 = p1.slice();
       p2[0] ^= 1;
@@ -61,37 +67,39 @@ export const aes: Viz = {
       const cipher = t1[40].state;
 
       const pair = el("div", "pair");
-      const follow = (i: number) => (i === 0 ? "result" : "");
-      const row = (r: number) => (i: number) => (i % 4 === r ? "result" : "");
-      const column = (i: number) => (i < 4 ? "result" : "");
-      const xor = (before: number[], kState: number[], after: number[]) => {
+      const only = (at: number, role: string) => (i: number) => (i === at ? role : "");
+      const row = (i: number) => (i % 4 === r ? "result" : "");
+      const column = (i: number) => (i >> 2 === moved >> 2 ? "result" : "");
+      const xor = (before: number[], kState: number[], after: number[], i: number) => {
         pair.classList.add("three");
-        pair.append(grid(before, "Before", follow), grid(kState, "⊕ round key", (i) => (i === 0 ? "secret" : "")), grid(after, "After", follow));
+        pair.append(grid(before, "Before", only(i, "result")), grid(kState, "⊕ round key", only(i, "secret")), grid(after, "After", only(i, "result")));
       };
-      if (at === 1) pair.append(grid([...p1], "Message", follow, (i) => `byte ${i + 1}`), grid([...k], "Key", (i) => (i === 0 ? "secret" : "")));
-      if (at === 2) xor(input, t1[1].key!, first);
-      if (at === 3) pair.append(grid(first, "Before", follow), grid(sub, "After", follow));
-      if (at === 4) pair.append(grid(sub, "Before", row(1)), grid(shift, "After", row(1)));
+      if (at === 1) pair.append(grid([...p1], "Message", only(pick, "result"), (i) => `byte ${i + 1}`), grid([...k], "Key", only(pick, "secret")));
+      if (at === 2) xor(input, t1[1].key!, first, pick);
+      if (at === 3) pair.append(grid(first, "Before", only(pick, "result")), grid(sub, "After", only(pick, "result")));
+      if (at === 4) pair.append(grid(sub, "Before", row), grid(shift, "After", row));
       if (at === 5) pair.append(grid(shift, "Before", column), grid(mix, "After", column));
-      if (at === 6) xor(mix, t1[5].key!, add);
+      if (at === 6) xor(mix, t1[5].key!, add, moved);
       if (at === 7) pair.append(grid(input, "Message", () => ""), grid(t1[n].state, rounds.value === 10 ? "Ciphertext" : `After round ${rounds.value}`, () => (rounds.value === 10 ? "public" : "")));
       if (at === 8) pair.append(...[t1, t2].map((t, v) => grid(t[n].state, v ? "One bit changed" : "Original", (i) => (differs[i] ? "result" : ""))));
       if (at === 9) ctx.stage.replaceChildren(board([["ciphertext", "public"], ["↓ undo round 10, 9, 8 … 1 with the same key", "secret"], [`“${plain.value.slice(0, 16)}”`, "result"]], "Each move has an exact opposite"));
       else ctx.stage.replaceChildren(pair);
 
-      const col = shift.slice(0, 4).map(hex);
+      const col = [0, 1, 2, 3].map((i) => hex(shift[moved - r + ((r + i) % 4)]));
+      const inRow = [0, 1, 2, 3].map((i) => r + 4 * i);
+      const char = p1[pick] > 32 && p1[pick] < 127 ? `“${String.fromCharCode(p1[pick])}”` : "(a space or blank)";
       return [
-        { title: "Arrange the message in a square", quick: "Sixteen bytes fill a 4 × 4 square, column by column. The key gets the same layout.", math: [`First letter “${plain.value[0] ?? ""}” is byte ${hex(p1[0])}`],
+        { title: "Arrange the message in a square", quick: "Sixteen bytes fill a 4 × 4 square, column by column. The key gets the same layout.", math: [`Byte ${pick + 1} is ${char}, written ${hex(p1[pick])}`],
           detail: ["Each box is one byte, a number from 0 to 255. It is written as two hex digits, which count 0–9 then a–f, so ff is 255.", "Longer messages are cut into 16-byte blocks. The highlighted boxes are the ones worked through in each step."] },
-        { title: "Mix in the key", quick: "Combine each message byte with the key byte in the same position.", math: [`${bin(input[0])}  message ${hex(input[0])}`, `${bin(k[0])}  key ${hex(k[0])}`, `${bin(first[0])}  result ${hex(first[0])}`],
+        { title: "Mix in the key", quick: "Combine each message byte with the key byte in the same position.", math: [`${bin(input[pick])}  message ${hex(input[pick])}`, `${bin(k[pick])}  key ${hex(k[pick])}`, `${bin(first[pick])}  result ${hex(first[pick])}`],
           detail: ["The operation is XOR, written ⊕. Compare two bits: same gives 0, different gives 1. Doing it twice with the same key gets you back to the start, which is how decryption undoes it."] },
-        { title: "Swap every byte (SubBytes)", quick: "Look each byte up in a fixed, public table and replace it.", math: [`${hex(first[0])} → ${hex(sub[0])}`],
+        { title: "Swap every byte (SubBytes)", quick: "Look each byte up in a fixed, public table and replace it.", math: [`${hex(first[pick])} → ${hex(sub[pick])}`],
           detail: ["The table was designed so that the output has no simple relation to the input. Without this move, AES would be plain linear algebra and easy to solve."] },
-        { title: "Slide the rows (ShiftRows)", quick: "Row 1 stays. Row 2 slides left by 1, row 3 by 2, row 4 by 3.", math: [`Row 2: ${[1, 5, 9, 13].map((i) => hex(sub[i])).join(" ")} → ${[1, 5, 9, 13].map((i) => hex(shift[i])).join(" ")}`],
+        { title: "Slide the rows (ShiftRows)", quick: "Row 1 stays. Row 2 slides left by 1, row 3 by 2, row 4 by 3.", math: [`Row ${r + 1}: ${inRow.map((i) => hex(sub[i])).join(" ")} → ${inRow.map((i) => hex(shift[i])).join(" ")}`, r ? `Slides left by ${r}` : "The top row doesn't move. Follow byte 2, 3 or 4 to see one that does"],
           detail: ["Bytes pushed off the left come back on the right. This spreads the bytes of each column over all four columns."] },
-        { title: "Blend the columns (MixColumns)", quick: "Every byte in a column is replaced by a mix of all four.", math: [`Top byte = 2·${col[0]} ⊕ 3·${col[1]} ⊕ ${col[2]} ⊕ ${col[3]} = ${hex(mix[0])}`],
+        { title: "Blend the columns (MixColumns)", quick: "Every byte in a column is replaced by a mix of all four.", math: [`Row ${r + 1} = 2·${col[0]} ⊕ 3·${col[1]} ⊕ ${col[2]} ⊕ ${col[3]} = ${hex(mix[moved])}`],
           detail: ["The multiplication is a special kind that always stays within one byte. Changing one byte of the column changes all four outputs.", "Together with the row slide, this makes changes spread across the whole square."] },
-        { title: "Mix in a fresh round key", quick: "Same as step 2, but with a new key derived from the original.", math: [`${hex(mix[0])} ⊕ ${hex(t1[5].key![0])} = ${hex(add[0])}`],
+        { title: "Mix in a fresh round key", quick: "Same as step 2, but with a new key derived from the original.", math: [`${hex(mix[moved])} ⊕ ${hex(t1[5].key![moved])} = ${hex(add[moved])}`],
           detail: ["AES stretches the 16-byte key into 11 round keys. That completes round 1: swap, slide, blend, add key."] },
         { title: "Repeat for 10 rounds", quick: "Press Play to run them. The last round skips the column blend.", math: [`After round ${rounds.value}: ${toHex(t1[n].state)}`, `Ciphertext: ${toHex(cipher)}`],
           detail: ["One round leaves patterns that can be attacked. Ten rounds leave none that anyone can exploit in practice."] },

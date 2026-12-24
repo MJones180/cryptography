@@ -1,6 +1,7 @@
 import "@fontsource-variable/quicksand";
 import "@fontsource-variable/roboto";
 import "./style.css";
+import { CAPTIONS } from "./captions";
 import { ACRONYMS, acronymsIn } from "./glossary";
 import { icon } from "./icons";
 import { compare, glossary, others, start } from "./pages";
@@ -13,7 +14,7 @@ const nav = document.getElementById("nav")!;
 const main = document.getElementById("main")!;
 let cleanups: (() => void)[] = [];
 
-const PAGES: Record<string, { name: string; note: string; show: (main: HTMLElement) => void }> = {
+const PAGES: Record<string, { name: string; note: string; show: (main: HTMLElement, signal: AbortSignal) => void }> = {
   start: { name: "Start here", note: "How they fit together", show: start },
   others: { name: "Other algorithms", note: "And how often they're used", show: others },
   compare: { name: "Side by side", note: "Sizes and quantum safety", show: compare },
@@ -64,7 +65,8 @@ function show(viz: Viz, first: number): void {
     key.append(el("span", "public", "Public"), el("span", "secret", "Secret"), el("span", "result", "Result"));
     picture.append(key);
   }
-  picture.append(stage);
+  const seeing = el("p", "seeing");
+  picture.append(stage, seeing);
   const side = el("div", "side");
   side.append(now, controls);
   panel.append(bar, picture, side);
@@ -116,6 +118,7 @@ function show(viz: Viz, first: number): void {
       return run();
     }
     const s = steps[step - 1];
+    seeing.replaceChildren(el("b", "", "What you're seeing: "), CAPTIONS[viz.id][step - 1]);
     now.replaceChildren(el("p", "count", `Step ${step} of ${steps.length}`), el("h2", "", s.title), rich("p", "", s.quick), ...paragraphs("math", s.math));
     back.disabled = step === 1;
     next.textContent = step === steps.length ? "Start over" : "Next step";
@@ -152,9 +155,12 @@ function show(viz: Viz, first: number): void {
     goTo(n) {
       if (n < 1 || n > items.length) return;
       step = n;
+      // Entrance animations play on a step change, not while a slider is moving.
+      stage.classList.add("fresh");
       // Keep the step in the address so a reload or shared link returns to it.
       history.replaceState(null, "", `#${viz.id}/${n}`);
       run();
+      setTimeout(() => stage.classList.remove("fresh"), 900);
     },
     onCleanup: (fn) => cleanups.push(fn),
     onDraw(fn) {
@@ -196,7 +202,11 @@ function route(): void {
   const viz = VIZZES.find((v) => v.id === id);
   const page = PAGES[id] ?? PAGES.start;
   if (viz) show(viz, Math.max(1, Math.floor(Number(step)) || 1));
-  else page.show(main);
+  else {
+    const stop = new AbortController();
+    cleanups.push(() => stop.abort());
+    page.show(main, stop.signal);
+  }
   const current = viz?.id ?? (PAGES[id] ? id : "start");
   document.title = `${viz?.name ?? page.name} · Cryptography visualizer`;
   nav.querySelectorAll("a").forEach((a) => {

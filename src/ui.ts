@@ -214,6 +214,17 @@ export function board(lines: [text: string, role?: Role][], caption = ""): HTMLE
   return box;
 }
 
+/** Three boxes: what each side keeps private, and what everyone can see. */
+export function whoKnows(alice: string[], everyone: string[], bob: string[], arriving = false): HTMLElement {
+  const box = el("div", "who");
+  for (const [name, role, facts] of [["Only Alice", "secret", alice], ["Everyone", "public", everyone], ["Only Bob", "secret", bob]] as const) {
+    const col = el("div", role);
+    col.append(el("h4", "", name), ...(facts.length ? facts : ["nothing yet"]).map((t) => el("p", arriving && role === "public" ? (t.startsWith("A") ? "from-left" : t.startsWith("B") ? "from-right" : "") : "", t)));
+    box.append(col);
+  }
+  return box;
+}
+
 /** Arrowheads: "arrow" stops short of a large dot, "arrow tip" ends exactly on the point. */
 const MARKERS = `<defs>${["public", "secret"].flatMap((role) => [["", 16], ["-tip", 10]].map(([kind, ref]) =>
   `<marker id="arrow-${role}${kind}" viewBox="0 0 10 10" refX="${ref}" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10Z" class="head ${role}"/></marker>`)).join("")}</defs>`;

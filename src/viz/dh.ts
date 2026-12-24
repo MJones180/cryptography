@@ -1,6 +1,6 @@
 import { primitiveRoot } from "../crypto/dh";
 import { modPow, powSteps, sup } from "../crypto/math";
-import { dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
+import { dot, line, select, slider, svg, tag, text, whoKnows, type Viz } from "../ui";
 
 export const dh: Viz = {
   id: "diffie-hellman",
@@ -65,19 +65,16 @@ export const dh: Viz = {
         if (at >= 5) s += tag(X(sx), Y(S), `shared key ${S}`, w, Y(S) < bot - 40);
       }
       ctx.stage.innerHTML = svg(w, h, `Powers of ${g} modulo ${p}`, s);
-      const who = el("div", "who");
-      const open = [`p = ${p}, g = ${g}`, ...(at >= 4 ? [`A = ${A}`, `B = ${B}`] : [])];
-      const people: [string, string, string[]][] = [
-        ["Only Alice", "secret", [...(at >= 2 ? [`a = ${av}`, ...(at < 4 ? [`A = ${A}`] : [])] : []), ...(at >= 5 ? [`key = ${S}`] : [])]],
-        ["Everyone", "public", open],
-        ["Only Bob", "secret", [...(at >= 3 ? [`b = ${bv}`, ...(at < 4 ? [`B = ${B}`] : [])] : []), ...(at >= 5 ? [`key = ${S}`] : [])]],
+      const keeps = (from: number, secret: string, value: string) => [
+        ...(at >= from ? [secret, ...(at < 4 ? [value] : [])] : []),
+        ...(at >= 5 ? [`key = ${S}`] : []),
       ];
-      for (const [name, role, facts] of people) {
-        const col = el("div", role);
-        col.append(el("h4", "", name), ...(facts.length ? facts : ["nothing yet"]).map((t) => el("p", "", t)));
-        who.append(col);
-      }
-      ctx.stage.append(who);
+      ctx.stage.append(whoKnows(
+        keeps(2, `a = ${av}`, `A = ${A}`),
+        [`p = ${p}`, `g = ${g}`, ...(at >= 4 ? [`A = ${A}`, `B = ${B}`] : [])],
+        keeps(3, `b = ${bv}`, `B = ${B}`),
+        at === 4,
+      ));
 
       return [
         { title: "Agree on two public numbers", quick: "Everyone, including spies, may know these.", math: [`p = ${p} (a prime),  g = ${g} (the starting number)`],

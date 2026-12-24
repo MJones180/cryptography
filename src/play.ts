@@ -235,6 +235,58 @@ export const PLAY: Record<string, Play[]> = {
   ],
   "sha-256": [
     {
+      title: "Watch one change spread",
+      intro: "Each row is one round, from the start at the top to round 64 at the bottom. Across are the 256 bits being mixed. A lit bit is different between the two inputs.",
+      mount(box) {
+        const a = input(box, "First text", "Hello, world", 50, () => draw());
+        const b = input(box, "Second text", "Hello, World", 50, () => draw());
+        const at = plainSlider(box, "Round to inspect", 0, 64, 12, () => mark());
+        const note = el("p", "verdict");
+        const heat = el("div", "heat");
+        const cv = document.createElement("canvas");
+        cv.width = 256;
+        cv.height = 65;
+        cv.setAttribute("role", "img");
+        cv.setAttribute("aria-label", "Bits that differ between the two inputs after each round");
+        const cursor = el("i");
+        const plot = el("div", "plot");
+        plot.append(cv, cursor);
+        const axis = el("div", "axis-labels");
+        axis.append(...[0, 16, 32, 48, 64].map((r) => el("span", "", `Round ${r}`)));
+        heat.append(axis, plot);
+        box.append(note, heat);
+        let counts: number[] = [];
+        const mark = () => {
+          const r = at.valueAsNumber;
+          cursor.style.top = `${((r + 0.5) / 65) * 100}%`;
+          note.textContent = `After round ${r}: ${counts[r]} of 256 bits differ (${Math.round((counts[r] / 256) * 100)}%)`;
+        };
+        const draw = () => {
+          // One block is enough to see the effect, so compare the first block of each.
+          const rounds = (s: string) => {
+            const out: number[][] = [];
+            sha256(utf8(s).slice(0, 55), 64, (regs) => out.push(regs));
+            return out;
+          };
+          const [ra, rb] = [rounds(a.value), rounds(b.value)];
+          const img = new ImageData(256, 65);
+          counts = ra.map((regs, r) => {
+            let n = 0;
+            for (let i = 0; i < 256; i++) {
+              const on = ((regs[i >> 5] ^ rb[r][i >> 5]) >>> (31 - (i & 31))) & 1;
+              n += on;
+              img.data.set(on ? [127, 227, 168, 255] : [0, 54, 77, 255], (r * 256 + i) * 4);
+            }
+            return n;
+          });
+          cv.getContext("2d")!.putImageData(img, 0, 0);
+          mark();
+        };
+        draw();
+        box.append(rich("p", "", "The top stays dark until the changed letter is used. A few rounds later about half the bits differ, and it stays that way to the end."));
+      },
+    },
+    {
       title: "Mine a block",
       intro: "Bitcoin miners look for a number that, added to their data, gives a hash starting with zeros. Hashes can't be steered, so the only way is to keep guessing.",
       mount(box, signal) {

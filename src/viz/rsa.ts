@@ -1,6 +1,6 @@
 import { gcd, modPow, powSteps, sup } from "../crypto/math";
 import { rsaKey } from "../crypto/rsa";
-import { board, dot, el, select, slider, svg, tag, type Viz } from "../ui";
+import { board, dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
 
 export const rsa: Viz = {
   id: "rsa",
@@ -25,6 +25,8 @@ export const rsa: Viz = {
       "3,11": "3 and 11", "5,11": "5 and 11", "7,11": "7 and 11", "7,13": "7 and 13", "11,13": "11 and 13",
     }, "7,11", () => {
       msg.setMax(key().n - 1);
+      hops.setMax(key().d);
+      hops.value = key().d;
       redraw();
     });
     const key = () => {
@@ -32,6 +34,8 @@ export const rsa: Viz = {
       return rsaKey(p, q);
     };
     const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 9 }, () => redraw());
+
+    const hops = slider(ctx, { label: "Hops around the clock", min: 0, max: 43, value: 43, play: 160 }, () => redraw());
 
     const ring = (w: number, dir: "encrypt" | "decrypt") => {
       const { n, e } = key();
@@ -58,6 +62,35 @@ export const rsa: Viz = {
       ctx.stage.innerHTML = svg(w, h, `Ring of ${n} numbers. ${m} encrypts to ${c}.`, s);
     };
 
+    /** Hops of e around a clock with phi positions; d hops land on 1. */
+    const clock = (w: number) => {
+      const { phi, e, d } = key();
+      const count = hops.value;
+      const h = Math.min(w, 480);
+      const [cx, cy, R] = [w / 2, h / 2 + 12, h / 2 - 44];
+      const at = (i: number, r = R): [number, number] => {
+        const a = (i / phi) * 2 * Math.PI - Math.PI / 2;
+        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+      };
+      // The path winds slowly inward so that each lap stays visible.
+      const depth = w < 440 ? 0.16 : 0.36;
+      const hop = (k: number) => at((k * e) % phi, (R - 12) * (1 - (depth * k) / d));
+      let s = "";
+      for (let i = 0; i < phi; i++) s += dot(...at(i), 3.5, "node", `position ${i}`);
+      const path = Array.from({ length: count + 1 }, (_, i) => hop(i));
+      s += `<path class="stroke secret thin" d="M${path.map((p) => p.join(" ")).join("L")}"/>`;
+      const here = (count * e) % phi;
+      const [x, y] = hop(count);
+      const [x0, y0] = at(0);
+      const [x1, y1] = at(1);
+      s += line(x, y, ...at(here), `drop ${count === d ? "result" : "secret"}`);
+      s += text(x0 - 7, y0 - 12, 0, "tag") + text(x1 + 7, y1 - 12, 1, "tag");
+      s += dot(...at(0), 7, "fill public") + dot(...at(1), 7, "fill result") + dot(x, y, 9, `fill ${count === d ? "result" : "secret"}`);
+      s += text(cx, cy - 8, `${count} ${count === 1 ? "hop" : "hops"} of ${e}`, "big") + text(cx, cy + 22, `${Math.floor((count * e) / phi)} full laps, now at ${here}`, "mid");
+      if (count === d) s += text(cx, cy + 48, w < 440 ? `so d = ${d}` : `Landed on 1, so d = ${d}`, "mid");
+      ctx.stage.innerHTML = svg(w, h, `Clock with ${phi} positions after ${count} hops of ${e}`, s);
+    };
+
     /** The numbers 1..n in p rows of q, so n is visibly p times q. */
     const grid = (mark: (v: number) => string, caption: string) => {
       const { q, n } = key();
@@ -73,6 +106,7 @@ export const rsa: Viz = {
       const c = modPow(m, e, n);
       const wraps = (e * d - 1) / phi;
       msg.show(ctx.step >= 7);
+      hops.show(ctx.step === 6);
       const tries = [2, 3, 5, 7, 11, 13].filter((t) => t <= p);
 
       if (ctx.step === 1) ctx.stage.replaceChildren(board([[`p = ${p}`, "secret"], [`q = ${q}`, "secret"]], "Two primes, kept secret"));
@@ -84,7 +118,7 @@ export const rsa: Viz = {
         ));
       if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
       if (ctx.step === 5) ctx.stage.replaceChildren(board([[`public key`], [`n = ${n}`, "public"], [`e = ${e}`, "public"]], "Post this anywhere"));
-      if (ctx.step === 6) ctx.stage.replaceChildren(board([[`${e} × d = (a multiple of ${phi}) + 1`], [`${e} × ${d} = ${wraps} × ${phi} + 1`], [`d = ${d}`, "secret"]], "The private key"));
+      if (ctx.step === 6) clock(w);
       if (ctx.step === 7) ring(w, "encrypt");
       if (ctx.step === 8) ring(w, "decrypt");
       if (ctx.step === 9)
@@ -102,7 +136,7 @@ export const rsa: Viz = {
         { title: "Choose the public exponent", quick: `Pick a small number e that shares no factor with ${phi}.`, math: [`e = ${e}`, `Public key: (n = ${n}, e = ${e})`],
           detail: [`Here the smallest odd choice that works is ${e}. If e shared a factor with φ, step 6 would have no answer.`, "Real systems nearly always use e = 65,537. It isn't secret."] },
         { title: "Work out the private exponent", quick: "Find d, the number that undoes e.", math: [`Need e × d to leave remainder 1 when divided by ${phi}`, `${e} × ${d} = ${e * d} = ${wraps} × ${phi} + 1`, `Private key: d = ${d}`],
-          detail: [`You can find it by hand: try 1 × ${phi} + 1, 2 × ${phi} + 1, and so on until one divides evenly by ${e}. That happens at ${wraps} × ${phi} + 1 = ${e * d}, and ${e * d} ÷ ${e} = ${d}. Computers use a faster method, the extended Euclidean algorithm.`, "This step needs φ, which needs p and q. That is why only Alice can do it."] },
+          detail: [`Think of a clock with ${phi} positions. Hop ${e} places at a time, and after ${d} hops you have gone around ${wraps} times and landed on 1. That is why d undoes e: doing both amounts to a whole number of laps plus one single step.`, `You can find it by hand: try 1 × ${phi} + 1, 2 × ${phi} + 1, and so on until one divides evenly by ${e}. That happens at ${wraps} × ${phi} + 1 = ${e * d}, and ${e * d} ÷ ${e} = ${d}. Computers use a faster method, the extended Euclidean algorithm.`, "This step needs φ, which needs p and q. That is why only Alice can do it."] },
         { title: "Encrypt with the public key", quick: `Raise the message to the power e and keep the remainder after dividing by ${n}.`, math: [`c = ${m}${sup(e)} mod ${n} = ${c}`, ...powSteps(m, e, n)],
           detail: ["“mod” means “the remainder after dividing by”. For example, 17 mod 5 = 2.", "Bob turns his message into a number m and uses only Alice's public values. The ring shows every possible message; the faint lines show where each one lands, with no visible pattern.", ...(c === m ? ["This particular message encrypts to itself. Every RSA key has a few of these; with real sizes and padding you never meet one."] : [])] },
         { title: "Decrypt with the private key", quick: "Raise the ciphertext to the power d. The original message comes back.", math: [`m = ${c}${sup(d)} mod ${n} = ${modPow(c, d, n)}`, ...powSteps(c, d, n)],

@@ -1,4 +1,5 @@
 import { ACRONYMS, TERMS } from "./glossary";
+import { handshake } from "./handshake";
 import { el, rich, table } from "./ui";
 
 const OTHERS: [title: string, rows: string[][]][] = [
@@ -48,6 +49,47 @@ export function others(main: HTMLElement): void {
   }
 }
 
+/** [name, public key bytes, bytes sent, what is sent] */
+const SIZES: [string, number, number, string][] = [
+  ["X25519", 32, 32, "public value"],
+  ["RSA-3072", 384, 384, "ciphertext or signature"],
+  ["DH-3072", 384, 384, "public value"],
+  ["ML-KEM-512", 800, 768, "ciphertext"],
+  ["SLH-DSA-128s", 32, 7856, "signature"],
+  ["McEliece 348864", 261120, 96, "ciphertext"],
+];
+
+function sizeChart(): HTMLElement {
+  const card = el("section", "card sizes");
+  const TOP = 6;
+  const left = (bytes: number) => `${((Math.log10(bytes) - 1) / (TOP - 1)) * 100}%`;
+  const legend = el("p", "swatches");
+  legend.append(el("span", "public", "Public key"), el("span", "result", "Message sent (ciphertext, signature or public value)"));
+  const plot = el("div", "dotplot");
+  for (const [name, key, sent, what] of SIZES) {
+    const track = el("div", "track");
+    for (const [cls, bytes, label] of [["public", key, "public key"], ["result", sent, what]] as const) {
+      const mark = el("i", cls);
+      mark.style.left = left(bytes);
+      mark.dataset.tip = `${name} ${label}: ${bytes.toLocaleString("en-US")} bytes`;
+      track.append(mark);
+    }
+    const values = key === sent ? `${key.toLocaleString("en-US")} bytes each` : `key ${key.toLocaleString("en-US")}, sent ${sent.toLocaleString("en-US")} bytes`;
+    const label = el("div");
+    label.append(el("b", "", name), el("small", "", values));
+    plot.append(label, track);
+  }
+  const ticks = el("div", "ticks");
+  for (let p = 1; p <= TOP; p++) {
+    const t = el("span", "", ["10", "100", "1 KB", "10 KB", "100 KB", "1 MB"][p - 1]);
+    t.style.left = left(10 ** p);
+    ticks.append(t);
+  }
+  plot.append(el("div"), ticks);
+  card.append(el("h2", "", "How many bytes each one needs"), el("p", "", "Farther right is bigger. Each vertical line is 10 times more than the one before it."), legend, plot);
+  return card;
+}
+
 export function compare(main: HTMLElement): void {
   const card = el("section", "card");
   card.append(table("", [
@@ -63,7 +105,7 @@ export function compare(main: HTMLElement): void {
   main.replaceChildren(
     el("h1", "", "Side by side"),
     rich("p", "lead", "All of these offer roughly 128-bit security. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
-    card,
+    sizeChart(), card,
   );
 }
 
@@ -74,7 +116,7 @@ const JOBS = [
   ["4. Fingerprint everything", "Hashes run through all of it: they shorten what gets signed and turn the shared secret into keys.", [["sha-256", "SHA-256"]]],
 ] as const;
 
-export function start(main: HTMLElement): void {
+export function start(main: HTMLElement, signal: AbortSignal): void {
   const grid = el("div", "jobs");
   for (const [title, body, links] of JOBS) {
     const card = el("section", "card");
@@ -92,7 +134,7 @@ export function start(main: HTMLElement): void {
   main.replaceChildren(
     el("h1", "", "How cryptography fits together"),
     rich("p", "lead", "No single algorithm does everything. Each time you open an https:// page, several of them work as a team, in about this order."),
-    grid, tip,
+    handshake(signal), el("h2", "", "The four jobs"), grid, tip,
   );
 }
 

@@ -1,6 +1,6 @@
 import { addMod, addReal, curvePoints, multiples, type MaybePoint, type Point } from "../crypto/ecc";
 import { mod, modInv } from "../crypto/math";
-import { dot, line, slider, svg, tag, text, type Viz } from "../ui";
+import { dot, line, slider, svg, tag, text, whoKnows, type Viz } from "../ui";
 
 const REAL = { a: -2, b: 2 };
 const FINITE = { a: 1, b: 4, p: 97 };
@@ -117,6 +117,13 @@ export const ecc: Viz = {
         () => drawFinite(w, h, [start, [K, "? × G", "public"]]),
       ][at - 1]());
 
+      if (at >= 7) {
+        ctx.stage.append(whoKnows(
+          at === 9 ? ["k = ?"] : [`k = ${kv}`, ...(at === 8 ? [`key = ${xy(S)}`] : [])],
+          [`G = ${xy(G)}`, `Alice: ${xy(K)}`, ...(at === 8 ? [`Bob: ${xy(J)}`] : [])],
+          at === 8 ? [`k = ${jv}`, `key = ${xy(S)}`] : [],
+        ));
+      }
       const inv = modInv(2 * G.y, 97);
       const slope = mod((3 * G.x ** 2 + FINITE.a) * inv, 97);
       const D = KEYS[1];
