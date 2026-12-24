@@ -2,24 +2,39 @@
 export const ACRONYMS: Record<string, string> = {
   "3DES": "Triple Data Encryption Standard",
   AES: "Advanced Encryption Standard",
+  BKZ: "Block Korkine–Zolotarev, a method for finding shorter lattice vectors",
   BLS: "Boneh–Lynn–Shacham, its three inventors",
+  CDH: "Computational Diffie–Hellman problem: compute the shared key from the public values",
+  CRT: "Chinese Remainder Theorem",
   CTR: "Counter mode",
+  CVP: "Closest Vector Problem",
+  DDH: "Decisional Diffie–Hellman problem: tell the shared key from a random value",
   DES: "Data Encryption Standard",
   DH: "Diffie–Hellman, its two inventors",
+  DLP: "Discrete Logarithm Problem",
   DSA: "Digital Signature Algorithm",
   ECB: "Electronic Codebook mode",
   ECC: "Elliptic Curve Cryptography",
   ECDH: "Elliptic Curve Diffie–Hellman",
+  ECDLP: "Elliptic Curve Discrete Logarithm Problem",
   ECDSA: "Elliptic Curve Digital Signature Algorithm",
   Ed25519: "Signatures on an Edwards curve using the prime 2^255 − 19",
+  "EUF-CMA": "Existential UnForgeability under Chosen-Message Attack: seeing signatures on messages of your choice doesn't let you forge a new one",
+  FIPS: "Federal Information Processing Standard, published by NIST",
   "FN-DSA": "FFT over NTRU-Lattice-Based Digital Signature Algorithm (Falcon)",
   GCM: "Galois/Counter Mode",
+  GNFS: "General Number Field Sieve, the fastest known classical factoring method",
+  HKDF: "HMAC-based Key Derivation Function",
   HMAC: "Hash-based Message Authentication Code",
   HQC: "Hamming Quasi-Cyclic",
   HTTPS: "Hypertext Transfer Protocol Secure",
+  "IND-CCA2": "INDistinguishability under adaptive Chosen-Ciphertext Attack: secure even against someone who can have other ciphertexts decrypted",
+  "IND-CPA": "INDistinguishability under Chosen-Plaintext Attack: ciphertexts reveal nothing, even for messages the attacker picks",
+  LLL: "Lenstra–Lenstra–Lovász, a fast lattice reduction method",
   LMS: "Leighton–Micali Signature",
   LWE: "Learning With Errors",
   MD5: "Message Digest 5",
+  MDS: "Maximum Distance Separable: a matrix that spreads changes as far as possible",
   "ML-DSA": "Module-Lattice-Based Digital Signature Algorithm (Dilithium)",
   "ML-KEM": "Module-Lattice-Based Key-Encapsulation Mechanism (Kyber)",
   NIST: "National Institute of Standards and Technology, the US agency that sets these standards",
@@ -29,13 +44,16 @@ export const ACRONYMS: Record<string, string> = {
   PGP: "Pretty Good Privacy, an email encryption program",
   PSS: "Probabilistic Signature Scheme",
   RC4: "Rivest Cipher 4",
+  RFC: "Request For Comments, the internet's standards documents",
   RSA: "Rivest–Shamir–Adleman, its three inventors",
   SHA: "Secure Hash Algorithm",
   SIKE: "Supersingular Isogeny Key Encapsulation",
   "SLH-DSA": "Stateless Hash-Based Digital Signature Algorithm (SPHINCS+)",
   SSH: "Secure Shell, for logging in to remote computers",
+  SVP: "Shortest Vector Problem",
   TLS: "Transport Layer Security, the protocol that makes HTTPS secure",
   VPN: "Virtual Private Network",
+  "WOTS+": "Winternitz One-Time Signature",
   X25519: "Diffie–Hellman on Curve25519, named after its prime 2^255 − 19",
   XMSS: "eXtended Merkle Signature Scheme",
   XOR: "Exclusive or: 1 when two bits differ, 0 when they match",
@@ -61,7 +79,7 @@ export const TERMS: Record<string, string> = {
   "128-bit security": "Breaking it takes about 2^128 steps, far beyond all the computers on Earth.",
 };
 
-const names = Object.keys(ACRONYMS).sort((a, b) => b.length - a.length).join("|");
+const names = Object.keys(ACRONYMS).sort((a, b) => b.length - a.length).map((n) => n.replace("+", "\\+")).join("|");
 const FIND = new RegExp(`(?<![\\w-])(${names})(?=s?(?![A-Za-z]))`, "g");
 
 /** The short names appearing in some text, in alphabetical order. */
@@ -74,18 +92,18 @@ const PLAIN = "0123456789ab";
 /** Fills an element with text, giving exponents readable superscripts and acronyms a hover explanation. */
 export function fill(node: HTMLElement, text: string): HTMLElement {
   const seen = new Set<string>();
-  const parts = new RegExp(`${FIND.source}|\\^(\\d+)|([${SUPERS}]+)`, "g");
+  const parts = new RegExp(`${FIND.source}|\\^([\\wα-ω]+|\\([^)]+\\))|_(\\w+|\\([^)]+\\))|([${SUPERS}]+)`, "g");
   let from = 0;
   for (const m of text.matchAll(parts)) {
-    const [whole, name, power, raised] = m;
+    const [whole, name, power, low, raised] = m;
     if (name && seen.has(name)) continue;
     node.append(text.slice(from, m.index));
-    const child = document.createElement(name ? "abbr" : "sup");
+    const child = document.createElement(name ? "abbr" : low ? "sub" : "sup");
     if (name) {
       seen.add(name);
       child.textContent = name;
       child.dataset.tip = `${name}: ${ACRONYMS[name].replace(/\^255/, "²⁵⁵")}`;
-    } else child.textContent = power ?? [...raised].map((c) => PLAIN[SUPERS.indexOf(c)]).join("");
+    } else child.textContent = (power ?? low)?.replace(/^\((.*)\)$/, "$1") ?? [...raised].map((c) => PLAIN[SUPERS.indexOf(c)]).join("");
     node.append(child);
     from = m.index + whole.length;
   }

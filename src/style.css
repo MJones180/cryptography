@@ -210,6 +210,19 @@ svg .big { font: 700 26px var(--display); } svg .mid { font-size: 18px; }
 .years { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px; align-items: center; } .years b { font: 700 18px/1.2 var(--display); }
 .years div { display: flex; gap: 2px; } .years i { height: 30px; background: var(--c); border-radius: 4px; }
 
+/* Two reading levels */
+[data-level="simple"] .adv, [data-level="advanced"] .plain { display: none !important; }
+.level { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 28px; }
+.level button { min-height: 44px; padding: 0 22px; border: 2px solid var(--accent); border-radius: 999px; background: var(--light-2); color: var(--dark-1); font: 700 17px var(--display); cursor: pointer; }
+.level button:hover { background: #E3F2FA; } .level [aria-pressed="true"], .level [aria-pressed="true"]:hover { background: var(--dark-1); border-color: var(--dark-1); color: var(--light-2); }
+.level p { margin: 0 0 0 10px; font-size: 17px; }
+.like { margin-top: 28px; padding: clamp(22px, 3vw, 34px); border-radius: var(--radius); background: var(--dark-1); color: var(--light-2); }
+.like h2 { font-size: 24px; } .like p { max-width: 46em; font-size: 20px; }
+.swap { margin-top: 16px; padding: 8px 0; border: 0; background: none; color: var(--primary-1); font: 700 17px var(--display); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .swap:hover { color: var(--light-2); }
+.formally { max-width: none; margin-top: 14px; padding: 14px 18px; border-radius: 18px; background: #EAF5FB; font-size: 17px; line-height: 1.55; } .panel .formally { background: var(--soft); }
+.now .plain { font-size: 20px; } sub { font-size: .74em; line-height: 0; }
+.names dt { overflow-wrap: anywhere; }
+
 /* Entrance motion, only on a step change */
 .fresh .stroke { stroke-dasharray: 1600; animation: draw .8s ease-out; }
 .fresh .thin { animation: none; stroke-dasharray: none; }
@@ -259,6 +272,7 @@ svg .big { font: 700 26px var(--display); } svg .mid { font-size: 18px; }
 .names { margin-top: 20px; }
 .names dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 0 36px; margin: 10px 0 0; }
 .names dl div { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #D5E8F2; font-size: 17px; line-height: 1.4; }
+.names .defs { grid-template-columns: 1fr; } .names .defs div { grid-template-columns: 190px 1fr; gap: 20px; padding: 12px 0; line-height: 1.5; } .names .defs div:first-child { border-top: 0; }
 .names dt { font: 700 17px/1.4 var(--display); color: var(--dark-1); } .names dd { margin: 0; }
 .play-card { margin-top: 20px; }
 .play-card .field { max-width: 460px; }
@@ -338,7 +352,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .lanes { grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; } .heads h3 { font-size: 16px; } .act { padding: 8px 6px; font-size: 15px; border-radius: 12px; } .message { padding: 10px 20px; font-size: 15px; } .message svg { width: 17px; } .spy { font-size: 14px; line-height: 1.3; }
   .plot canvas { height: 325px; } .heat { gap: 8px; } .axis-labels { font-size: 14px; }
   .dotplot { grid-template-columns: 1fr; margin-inline: 12px 18px; } .dotplot > div:nth-child(odd) { padding: 10px 0 2px; } .track { height: 34px; } .ticks span { font-size: 13px; }
-  .names dl { grid-template-columns: 1fr; } .modes { grid-template-columns: 1fr; }
+  .names dl { grid-template-columns: 1fr; } .names .defs div { grid-template-columns: 1fr; gap: 2px; } .level p { margin-left: 0; width: 100%; } .modes { grid-template-columns: 1fr; }
   svg .mono { font-size: 13px; } .bits { gap: 1px; } .bits span { font-size: 12px; border-radius: 3px; } .math { font-size: 16px; }
   .numbers { gap: 2px; } .numbers span { border-radius: 5px; font-size: 13px; }
   tr:first-child { display: none; }

@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { aesTrace } from "../src/crypto/aes";
 import { primitiveRoot } from "../src/crypto/dh";
 import { addReal, curvePoints, multiples } from "../src/crypto/ecc";
+import { CAPTIONS } from "../src/captions";
+import { LEVELS } from "../src/levels";
 import { acronymsIn } from "../src/glossary";
 import { encode, locateError } from "../src/crypto/hamming";
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../src/crypto/lamport";
@@ -125,6 +127,16 @@ describe("McEliece on a 7-bit code", () => {
     for (let v = 0; v < 16; v++) {
       const m = [8, 4, 2, 1].map((b) => +!!(v & b));
       for (let e = -1; e < 7; e++) expect(mcDecrypt(mcEncrypt(m, e).sent).message).toEqual(m);
+    }
+  });
+});
+
+describe("reading levels", () => {
+  it("explains every step at both levels, with no notation in the simple text", () => {
+    expect(Object.keys(LEVELS).sort()).toEqual(Object.keys(CAPTIONS).sort());
+    for (const [id, { like, lock, steps }] of Object.entries(LEVELS)) {
+      expect(steps.length, id).toBe(CAPTIONS[id].length);
+      for (const text of [like, lock, ...steps.flatMap(([what, why]) => [what, why])]) expect(text).not.toMatch(/[\^=φ×⊕√]|\bmod\b/);
     }
   });
 });

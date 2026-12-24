@@ -5,6 +5,15 @@ import { dot, el, line, plainSlider, rich, svg, table, text } from "./ui";
 const NUMBERS = [15, 21, 33, 35, 55, 77];
 const STEPS = 63;
 
+const FORMAL: [string, string][] = [
+  ["Order finding", "Given a coprime to n, find the smallest r with a^r ≡ 1 mod n. Prepare Σ|x⟩|a^x mod n⟩, apply the quantum Fourier transform to the first register, measure, and recover r with continued fractions."],
+  ["From order to factors", "If r is even and a^(r/2) is not −1 mod n, then gcd(a^(r/2) ± 1, n) are proper factors. For odd n with at least two distinct prime factors, a random a works with probability at least 1/2."],
+  ["Discrete logarithms", "The same method solves the hidden subgroup problem in any finite abelian group. That covers Diffie–Hellman mod p and elliptic curves."],
+  ["Estimated cost", "Gidney (2025) estimates that RSA-2048 needs under a million noisy qubits running for under a week, down from 20 million in a 2019 estimate. Elliptic curve keys are shorter and need fewer logical qubits than RSA of the same classical strength."],
+  ["Grover's algorithm", "Unstructured search over N items takes about (π/4)√N queries, and this is optimal. It parallelizes badly: M machines give only a √M speedup."],
+  ["Why lattices resist", "They lead to hidden subgroup problems in non-abelian (dihedral) groups, where no efficient quantum algorithm is known. Quantum sieving improves the attack exponent only slightly."],
+];
+
 /** Shor's algorithm: find the repeat, then do ordinary arithmetic. Returns the panel and its draw function. */
 function shor(): [HTMLElement, () => void] {
   const panel = el("section", "panel shake");
@@ -136,14 +145,24 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
     ["Hash-based signatures", "Believed safe", "As strong as the hash itself.", "Already a replacement"],
     ["Error-correcting codes", "Believed safe", "No useful pattern has been found.", "Already a replacement"],
   ], ["Algorithm", "Against a large quantum computer", "Why", "What to use"]));
+  const like = el("section", "like plain");
+  like.append(el("h2", "", "Picture it like this"), el("p", "", "Imagine a song that repeats, but the loop is so long that you'd never hear it come round. An ordinary computer has to listen note by note. A quantum computer can sense the rhythm of the whole song at once, and knowing how long the loop is happens to be enough to break the lock."));
+  const formal = el("section", "card names adv");
+  const defs = el("dl", "defs");
+  for (const [label, body] of FORMAL) {
+    const row = el("div");
+    row.append(el("dt", "", label), rich("dd", "", body));
+    defs.append(row);
+  }
+  formal.append(el("h2", "", "Formal summary"), defs);
   main.replaceChildren(
     el("h1", "", "What quantum computers change"),
     rich("p", "lead", "A big enough quantum computer would break RSA, Diffie–Hellman and elliptic curves. Today's machines are far too small. It wouldn't break everything, and replacements are already in use."),
-    panel,
+    like, panel,
     rich("p", "", "An ordinary computer can find the pattern here because n is tiny. For a 617-digit n the pattern is far too long to ever see. A quantum computer can find its length without listing the values, using Shor's algorithm. Everything after that is quick, ordinary arithmetic."),
     el("h2", "", "Why AES and SHA-256 survive"), search,
     el("h2", "", "What happens to each one"), fate,
-    el("h2", "", "Timing"), timeline(),
+    el("h2", "", "Timing"), timeline(), formal,
   );
   draw();
   addEventListener("resize", draw, { signal });

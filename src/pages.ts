@@ -162,12 +162,14 @@ export function start(main: HTMLElement, signal: AbortSignal): void {
     card.append(el("h2", "", title), rich("p", "", body), row);
     grid.append(card);
   }
+  const levels = el("section", "card");
+  levels.append(el("h2", "", "Read it at your level"), rich("p", "", "Every algorithm is explained twice. Simple uses everyday words and no math. Advanced has the full working, formal definitions, known attacks and real parameters. Switch at the top of any page, or on any single step."));
   const tip = el("section", "promo");
   tip.append(el("p", "", "The big idea behind public keys: some things are easy to do and very hard to undo. Each algorithm picks a different one."));
   main.replaceChildren(
     el("h1", "", "How cryptography fits together"),
     rich("p", "lead", "No single algorithm does everything. Each time you open an https:// page, several of them work as a team, in about this order."),
-    handshake(signal), el("h2", "", "The four jobs"), grid, tip,
+    levels, handshake(signal), el("h2", "", "The four jobs"), grid, tip,
   );
 }
 

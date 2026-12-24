@@ -3,6 +3,8 @@ import "@fontsource-variable/roboto";
 import "./style.css";
 import { CAPTIONS } from "./captions";
 import { ACRONYMS, acronymsIn } from "./glossary";
+import { level, levelSwitch, setLevel } from "./level";
+import { LEVELS, SIMPLE_CAPTIONS, SIMPLE_PLAYS, SIMPLE_TITLES } from "./levels";
 import { icon } from "./icons";
 import { choose, compare, glossary, others, start } from "./pages";
 import { PLAY } from "./play";
@@ -38,17 +40,25 @@ function question(q: Quiz): HTMLElement {
   const options = q.options.map((text, i) => button("option", text, () => {
     options.forEach((o) => o.classList.remove("right", "wrong"));
     options[i].classList.add(i === q.answer ? "right" : "wrong");
-    reply.textContent = i === q.answer ? `✓ Right. ${q.why}` : "✗ Not quite. Try another answer.";
+    reply.replaceChildren(...rich("span", "", i === q.answer ? `✓ Right. ${q.why}` : "✗ Not quite. Try another answer.").childNodes);
   }));
-  card.append(el("h3", "", q.ask), ...options, reply);
+  options.forEach((o, i) => o.replaceChildren(...rich("span", "", q.options[i]).childNodes));
+  card.append(rich("h3", "", q.ask), ...options, reply);
   return card;
 }
 
+/** Text for one level only. */
+const plain = (node: HTMLElement) => (node.classList.add("plain"), node);
+const adv = (node: HTMLElement) => (node.classList.add("adv"), node);
+
 function show(viz: Viz, first: number): void {
+  const words = LEVELS[viz.id];
   const facts = el("div", "facts");
   for (const [title, body] of [["How common is it?", viz.facts.used], ["What makes it secure?", viz.facts.lock], ["Quantum computers", viz.facts.quantum]]) {
     const card = el("div", "card");
-    card.append(el("h2", "", title), rich("p", "", body));
+    card.append(el("h2", "", title));
+    if (body === viz.facts.lock) card.append(plain(rich("p", "", words.lock)), adv(rich("p", "", body)));
+    else card.append(rich("p", "", body));
     if (title === "Quantum computers") {
       const why = el("a", "why-link", "See why") as HTMLAnchorElement;
       why.href = "#quantum";
@@ -74,9 +84,11 @@ function show(viz: Viz, first: number): void {
     picture.append(key);
   }
   const seeing = el("p", "seeing");
-  picture.append(stage, seeing);
+  const formally = adv(el("p", "formally"));
+  picture.append(stage, seeing, formally);
   const side = el("div", "side");
-  side.append(now, controls);
+  const other = button("swap", "", () => setLevel(level() === "simple" ? "advanced" : "simple", other));
+  side.append(now, other, controls);
   panel.append(bar, picture, side);
 
   const names = el("section", "card names");
@@ -86,12 +98,22 @@ function show(viz: Viz, first: number): void {
   const plays = PLAY[viz.id].map((p) => {
     const card = el("section", "card play-card");
     const box = el("div");
-    card.append(el("h3", "", p.title), rich("p", "", p.intro), box);
+    card.append(el("h3", "", p.title), ...(SIMPLE_PLAYS[p.title] ? [plain(rich("p", "", SIMPLE_PLAYS[p.title])), adv(rich("p", "", p.intro))] : [rich("p", "", p.intro)]), box);
     p.mount(box, stop.signal);
     return card;
   });
   const quiz = el("div", "more");
-  quiz.append(...QUIZ[viz.id].map(question));
+  quiz.append(...QUIZ[viz.id].map(question), adv(question(words.quiz)));
+  const formal = adv(el("section", "card names"));
+  const defs = el("dl", "defs");
+  for (const [label, text] of words.formal) {
+    const row = el("div");
+    row.append(el("dt", "", label), rich("dd", "", text));
+    defs.append(row);
+  }
+  formal.append(defs);
+  const like = plain(el("section", "like"));
+  like.append(el("h2", "", "Picture it like this"), el("p", "", words.like));
   const more = el("div", "more");
   more.append(...viz.more.map((n) => {
     const card = el("div", "card");
@@ -107,10 +129,10 @@ function show(viz: Viz, first: number): void {
     onward.append(a);
   }
   main.replaceChildren(
-    el("h1", "", viz.name), el("p", "full", viz.full), rich("p", "lead", viz.quick), facts, panel, names,
-    el("h2", "", "The full example, step by step"),
-    el("p", "", "The same steps in more detail. The numbers follow the controls above."),
-    list, el("h2", "", "Try it yourself"), ...plays,
+    el("h1", "", viz.name), el("p", "full", viz.full), rich("p", "lead", viz.quick), like, facts, panel, names,
+    plain(el("h2", "", "The whole story, step by step")), adv(el("h2", "", "The full example, step by step")),
+    adv(el("p", "", "The same steps in more detail. The numbers follow the controls above.")),
+    list, adv(el("h2", "", "Formal summary")), formal, el("h2", "", "Try it yourself"), ...plays,
     el("h2", "", "Check yourself"), quiz,
     el("h2", "", "More to know"), more, onward,
   );
@@ -125,9 +147,12 @@ function show(viz: Viz, first: number): void {
       step = 1;
       return run();
     }
+    if (level() === "simple") steps.forEach((s, i) => (s.title = SIMPLE_TITLES[viz.id]?.[i + 1] ?? s.title));
     const s = steps[step - 1];
-    seeing.replaceChildren(el("b", "", "What you're seeing: "), CAPTIONS[viz.id][step - 1]);
-    now.replaceChildren(el("p", "count", `Step ${step} of ${steps.length}`), el("h2", "", s.title), rich("p", "", s.quick), ...paragraphs("math", s.math));
+    seeing.replaceChildren(el("b", "", "What you're seeing: "), (level() === "simple" && SIMPLE_CAPTIONS[viz.id]?.[step]) || CAPTIONS[viz.id][step - 1]);
+    formally.replaceChildren(el("b", "", "Formally: "), ...rich("span", "", words.steps[step - 1][2]).childNodes);
+    other.textContent = level() === "simple" ? "Show the math for this step" : "Explain this step simply";
+    now.replaceChildren(el("p", "count", `Step ${step} of ${steps.length}`), el("h2", "", s.title), plain(rich("p", "", words.steps[step - 1][0])), adv(rich("p", "", s.quick)), ...paragraphs("math adv", s.math));
     back.disabled = step === 1;
     next.textContent = step === steps.length ? "Start over" : "Next step";
     steps.forEach((st, i) => {
@@ -151,7 +176,10 @@ function show(viz: Viz, first: number): void {
       dot.dataset.tip = st.title;
       dot.setAttribute("aria-label", `Step ${i + 1}: ${st.title}`);
       title.textContent = st.title;
-      body.replaceChildren(rich("p", "", st.quick), ...paragraphs("math", st.math), ...paragraphs("", st.detail));
+      const [what, why, formalNote] = words.steps[i];
+      const note = adv(el("p", "formally"));
+      note.append(el("b", "", "Formally: "), ...rich("span", "", formalNote).childNodes);
+      body.replaceChildren(...paragraphs("plain", [what, why]), adv(rich("p", "", st.quick)), ...paragraphs("math adv", st.math), ...paragraphs("adv", st.detail), note);
     });
   };
 
@@ -193,13 +221,23 @@ function show(viz: Viz, first: number): void {
   run();
 
   // Built last, from the words actually on the page.
-  const found = acronymsIn(`${viz.name} ${main.innerText}`);
   const dl = el("dl");
+  const listNames = () => {
+  dl.replaceChildren();
+  names.hidden = true;
+  const found = acronymsIn(`${viz.name} ${main.innerText}`);
+  names.hidden = false;
   for (const name of found) {
     const row = el("div");
     row.append(el("dt", "", name), rich("dd", "", ACRONYMS[name]));
     dl.append(row);
   }
+  };
+  listNames();
+  addEventListener("levelchange", () => {
+    run();
+    listNames();
+  }, { signal: stop.signal });
   names.append(el("h2", "", "Short names on this page"), dl);
 }
 
@@ -215,6 +253,9 @@ function route(): void {
     cleanups.push(() => stop.abort());
     page.show(main, stop.signal);
   }
+  const pageStop = new AbortController();
+  cleanups.push(() => pageStop.abort());
+  main.prepend(levelSwitch(pageStop.signal));
   const current = viz?.id ?? (PAGES[id] ? id : "start");
   document.title = `${viz?.name ?? page.name} · Cryptography visualizer`;
   nav.querySelectorAll("a").forEach((a) => {

@@ -12,6 +12,7 @@ npm run build   # type-check and bundle into dist/
 - `src/crypto/`: the algorithms, with no display code
 - `src/viz/`: one file per picture; add a new one to `src/viz/index.ts`
 - `src/captions.ts`: the "What you're seeing" line for every step
+- `src/levels.ts`: every step in simple and advanced wording; `src/level.ts` is the switch
 - `src/quantum.ts`: the quantum computers page
 - `src/handshake.ts`: the website connection on the start page
 - `src/play.ts`: the hands-on extras, such as cracking a key or mining a block
