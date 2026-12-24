@@ -1,13 +1,15 @@
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../crypto/lamport";
 import { authPath, climb, merkleTree } from "../crypto/merkle";
 import { sha256, toHex, utf8 } from "../crypto/sha256";
-import { board, checkbox, el, line, select, showField, slider, svg, text, type Viz } from "../ui";
+import { checkbox, el, line, select, showField, slider, svg, text, type Viz } from "../ui";
 
 const SECRETS = lamportSecrets(4);
 const PUBLIC = lamportPublic(SECRETS);
 const LEAVES = Array.from({ length: 8 }, (_, i) => utf8(`one-time public key ${i + 1}`));
 const TREE = merkleTree(LEAVES);
 const short = (b: Uint8Array) => toHex(b.slice(0, 2));
+
+const million = sha256(utf8("a".repeat(1e6)));
 
 export const merkle: Viz = {
   id: "hash-signatures",
@@ -92,7 +94,13 @@ export const merkle: Viz = {
       const accepted = toHex(up[3]) === toHex(TREE[3][0]);
       const other = [1 - bits[0], ...bits.slice(1)];
 
-      if (at === 1) ctx.stage.replaceChildren(board([["“cat”"], ["↓ hash, easy"], [toHex(sha256(utf8("cat"))).slice(0, 16) + "…", "public"], ["↑ undo, not possible"]], "A hash is a one-way fingerprint"));
+      if (at === 1) {
+        const box = el("div", "oneway");
+        box.append(el("b", "", "Input"), el("i"), el("b", "", "Fingerprint"));
+        for (const [name, hash] of [["cat", sha256(utf8("cat"))], ["cats", sha256(utf8("cats"))], ["Cat", sha256(utf8("Cat"))], ["a million a's", million]] as const)
+          box.append(el("span", "", name), el("i", "", "→"), el("span", "public", toHex(hash).slice(0, 12) + "…"));
+        ctx.stage.replaceChildren(box);
+      }
       if (at === 2) pairs(bits, "secrets");
       if (at === 3) pairs(bits, "public");
       if (at === 4) pairs(bits, "sign");

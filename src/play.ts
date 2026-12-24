@@ -3,6 +3,7 @@ import { primitiveRoot } from "./crypto/dh";
 import { encode, locateError } from "./crypto/hamming";
 import { lamportSecrets } from "./crypto/lamport";
 import { lwe, lweDecrypt, lweEncrypt } from "./crypto/lattice";
+import { addMod, type FiniteCurve, type MaybePoint } from "./crypto/ecc";
 import { modPow } from "./crypto/math";
 import { rsaKey } from "./crypto/rsa";
 import { sha256, toHex, utf8 } from "./crypto/sha256";
@@ -188,6 +189,50 @@ export const PLAY: Record<string, Play[]> = {
       },
     },
     {
+      title: "Sit in the middle",
+      intro: "Diffie–Hellman hides the key from someone who only listens. But what if Mallory controls the network and swaps in her own values? Alice and Bob each end up sharing a key with her. Everyone here uses p = 101 and g = 2.",
+      mount(box) {
+        const [p, g, a, b, m] = [101, 2, 17, 72, 33];
+        const sent = input(box, "Alice's message", "Meet at noon", 30, () => draw());
+        const changed = input(box, "What Mallory passes on", "Meet at midnight", 30, () => draw());
+        const wrap = el("div", "field check");
+        const signed = document.createElement("input");
+        const label = el("label", "", "Alice and Bob sign their values") as HTMLLabelElement;
+        signed.type = "checkbox";
+        signed.id = label.htmlFor = "play-signed";
+        signed.addEventListener("change", () => draw());
+        wrap.append(signed, label);
+        const cols = el("div", "who trio");
+        const verdict = el("p", "verdict");
+        verdict.setAttribute("role", "status");
+        box.append(wrap, cols, verdict);
+        const [A, B, M] = [a, b, m].map((x) => modPow(g, x, p));
+        const col = (role: string, title: string, lines: string[]) => {
+          const c = el("div", role);
+          c.append(el("h4", "", title), ...lines.map((t) => el("p", "", t)));
+          return c;
+        };
+        const draw = () => {
+          if (signed.checked) {
+            cols.replaceChildren(
+              col("secret", "Alice", [`sends A = ${A}, signed`, `gets ${M} "from Bob"`, "✗ Bob's signature is missing", "stops here"]),
+              col("public", "Mallory", [`swaps in M = ${M}`, "can't sign as Alice or Bob", "learns nothing"]),
+              col("secret", "Bob", [`sends B = ${B}, signed`, `gets ${M} "from Alice"`, "✗ Alice's signature is missing", "stops here"]),
+            );
+            verdict.textContent = "✓ The attack fails. This is why websites have certificates: the signature proves who sent the value.";
+            return;
+          }
+          cols.replaceChildren(
+            col("secret", "Alice", [`sends A = ${A}`, `gets ${M} "from Bob"`, `key = ${modPow(M, a, p)}`, `writes "${sent.value}"`]),
+            col("public", "Mallory", [`swaps in M = ${M} both ways`, `key with Alice = ${modPow(A, m, p)}`, `key with Bob = ${modPow(B, m, p)}`, `reads "${sent.value}"`, `sends "${changed.value}"`]),
+            col("secret", "Bob", [`sends B = ${B}`, `gets ${M} "from Alice"`, `key = ${modPow(M, b, p)}`, `reads "${changed.value}"`]),
+          );
+          verdict.textContent = "✗ Mallory reads and changes everything, and neither side can tell.";
+        };
+        draw();
+      },
+    },
+    {
       title: "Be the spy",
       intro: "You see p, g and Alice's public value A. Find her secret by trying every possibility in turn.",
       mount(box) {
@@ -212,6 +257,45 @@ export const PLAY: Record<string, Play[]> = {
     },
   ],
   "elliptic-curves": [
+    {
+      title: "Alice's shortcut",
+      intro: "If a spy would have to count every hop, how does Alice make so many? She doubles. Doubling a point takes one step, so she reaches 2G, 4G, 8G and so on quickly, then adds up the ones she needs.",
+      mount(box) {
+        const curve: FiniteCurve = { a: 1, b: 4, p: 97 };
+        const pick = plainSlider(box, "Private key k", 2, 1023, 777, () => draw());
+        const chain = el("div", "chain");
+        const sum = el("p", "verdict");
+        const out = el("div", "bars");
+        box.append(chain, sum, out, rich("p", "", "Real private keys have 256 bits. Alice needs fewer than 512 steps. The best known method for a spy takes about 2^128."));
+        const draw = () => {
+          const k = pick.valueAsNumber;
+          const used: number[] = [];
+          let [P, total]: [MaybePoint, MaybePoint] = [{ x: 0, y: 2 }, null];
+          chain.replaceChildren();
+          for (let bit = 1; bit <= k; bit *= 2) {
+            const on = Math.floor(k / bit) % 2 === 1;
+            if (on) {
+              used.push(bit);
+              total = addMod(total, P, curve);
+            }
+            const cell = el("div", on ? "on" : "");
+            cell.append(el("b", "", bit === 1 ? "G" : `${bit}G`), el("span", "", P ? `(${P.x}, ${P.y})` : "zero"));
+            chain.append(cell);
+            P = addMod(P, P, curve);
+          }
+          const steps = chain.children.length - 1 + used.length - 1;
+          sum.textContent = `${k}G = ${used.map((u) => (u === 1 ? "G" : `${u}G`)).join(" + ")} = ${total ? `(${total.x}, ${total.y})` : "zero"}`;
+          out.replaceChildren(...([["Alice, doubling and adding", steps], ["Spy, one hop at a time", k - 1]] as const).map(([name, n]) => {
+            const row = el("div");
+            const bar = el("i");
+            bar.style.width = `${(n / 1022) * 100}%`;
+            row.append(el("b", "", name), el("span", "", `${num(n)} ${n === 1 ? "step" : "steps"}`), bar);
+            return row;
+          }));
+        };
+        draw();
+      },
+    },
     {
       title: "Compare key sizes",
       intro: "Pick a strength and see how large each public key must be to reach it.",

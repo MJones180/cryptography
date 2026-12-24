@@ -6,6 +6,7 @@ import { ACRONYMS, acronymsIn } from "./glossary";
 import { icon } from "./icons";
 import { choose, compare, glossary, others, start } from "./pages";
 import { PLAY } from "./play";
+import { quantum } from "./quantum";
 import { QUIZ, type Quiz } from "./quiz";
 import { el, installTooltip, rich, type Ctx, type Step, type Viz } from "./ui";
 import { VIZZES } from "./viz";
@@ -17,6 +18,7 @@ let cleanups: (() => void)[] = [];
 const PAGES: Record<string, { name: string; note: string; show: (main: HTMLElement, signal: AbortSignal) => void }> = {
   start: { name: "Start here", note: "How they fit together", show: start },
   choose: { name: "Which one do I need?", note: "Good choices by task", show: choose },
+  quantum: { name: "Quantum computers", note: "What they would break", show: quantum },
   others: { name: "Other algorithms", note: "And how often they're used", show: others },
   compare: { name: "Side by side", note: "Sizes and quantum safety", show: compare },
   glossary: { name: "Glossary", note: "Short names and terms", show: glossary },
@@ -47,6 +49,11 @@ function show(viz: Viz, first: number): void {
   for (const [title, body] of [["How common is it?", viz.facts.used], ["What makes it secure?", viz.facts.lock], ["Quantum computers", viz.facts.quantum]]) {
     const card = el("div", "card");
     card.append(el("h2", "", title), rich("p", "", body));
+    if (title === "Quantum computers") {
+      const why = el("a", "why-link", "See why") as HTMLAnchorElement;
+      why.href = "#quantum";
+      card.append(why);
+    }
     facts.append(card);
   }
 
@@ -237,7 +244,7 @@ const page = (id: string) => link(id, PAGES[id].name, PAGES[id].note);
 group("", "", [page("start")]);
 for (const [title, cls] of [["Used everywhere", "everywhere"], ["New and growing", "growing"], ["Less common", "rare"]])
   group(title, cls, VIZZES.filter((v) => v.group === title).map((v) => link(v.id, v.name, v.job)));
-group("Reference", "", ["choose", "others", "compare", "glossary"].map(page));
+group("Reference", "", ["choose", "quantum", "others", "compare", "glossary"].map(page));
 
 installTooltip();
 addEventListener("hashchange", route);

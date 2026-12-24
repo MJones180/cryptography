@@ -93,6 +93,24 @@ export const lattice: Viz = {
       ctx.stage.innerHTML = svg(w, h, "Grid of points with arrows", s);
     };
 
+    /** Each number of the secret on its own 0 to 96 line, with the attacker's answer beside the truth. */
+    const misses = (w: number, guess: number[], solved: boolean) => {
+      const X = (v: number) => 24 + (v / (Q - 1)) * (w - 48);
+      let s = text(24, 24, "0", "muted") + text(w - 24, 24, String(Q - 1), "muted");
+      S.forEach((real, i) => {
+        const y = 80 + i * 82;
+        s += line(X(0), y, X(Q - 1), y, "axis");
+        s += text(X(real), y + 34, real, "mid");
+        if (guess[i] !== undefined && guess[i] !== real) s += line(X(real), y, X(guess[i]), y, "span");
+        s += dot(X(real), y, 11, "fill secret", `Real: ${real}`);
+        if (guess[i] === undefined) return;
+        s += dot(X(guess[i]), y, solved ? 6 : 11, "fill result", `Attacker's answer: ${guess[i]}`);
+        if (guess[i] !== real) s += text(X(guess[i]), y - 20, guess[i], "mid");
+      });
+      ctx.stage.innerHTML = svg(w, 370, "Attacker's answers compared with the real secret", s);
+      ctx.stage.append(el("p", "caption", solved ? "✓ They match: without errors the secret is exposed." : "✗ Not even close: the small errors ruined the calculation."));
+    };
+
     /** Decryption as a place on a ring of 97: near the top reads as 0, near the bottom as 1. */
     const ring = (w: number, left: number, read: number, sent: number) => {
       const h = Math.min(w, 460);
@@ -141,7 +159,7 @@ export const lattice: Viz = {
       if (at === 4) drawGrid(w, true, true, true);
       if (at === 5) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "=", matrix(col(clean), "exact answers", "")));
       if (at === 6) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "+", matrix(col(e), "e, errors", "secret"), "=", matrix(col(b), "b, public", "public")));
-      if (at === 7) ctx.stage.replaceChildren(equation(matrix([guess], "attacker's answer", "result")), equation(matrix([S], "real secret", "secret")), el("p", "caption", solved ? "✓ They match: without errors the secret is exposed." : "✗ Not even close: the small errors ruined the calculation."));
+      if (at === 7) misses(w, guess, solved);
       if (at === 8) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public", ROWS), matrix(col(b), "b, public", "public", ROWS)), equation("add up →", matrix([u], "u", "public"), matrix([[v]], "v", "public")));
       if (at === 9) ring(w, dec.left, dec.bit, +bit.value);
 

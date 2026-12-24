@@ -8,8 +8,9 @@ import { encode, locateError } from "../src/crypto/hamming";
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../src/crypto/lamport";
 import { babai, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis } from "../src/crypto/lattice";
 import { mcDecrypt, mcEncrypt } from "../src/crypto/mceliece";
-import { modPow, powSteps } from "../src/crypto/math";
+import { gcd, modPow, powSteps } from "../src/crypto/math";
 import { authPath, climb, merkleTree } from "../src/crypto/merkle";
+import { factorsFromPeriod, period } from "../src/crypto/shor";
 import { rsaKey } from "../src/crypto/rsa";
 import { sha256, toHex, utf8 } from "../src/crypto/sha256";
 
@@ -97,6 +98,25 @@ describe("toy algorithms", () => {
       expect(climb(l, i, authPath(t, i)).at(-1)).toEqual(t[3][0]);
       expect(climb(utf8("forged"), i, authPath(t, i)).at(-1)).not.toEqual(t[3][0]);
     });
+  });
+});
+
+describe("factoring from a period", () => {
+  it("gives the real factors whenever it doesn't ask for another try", () => {
+    for (const n of [15, 21, 33, 35, 55, 77]) {
+      let worked = 0;
+      for (let a = 2; a < n - 1; a++) {
+        if (gcd(a, n) !== 1) continue;
+        const r = period(a, n);
+        expect(modPow(a, r, n)).toBe(1);
+        const found = factorsFromPeriod(a, n, r);
+        if (typeof found === "string") continue;
+        expect(found.factors[0] * found.factors[1]).toBe(n);
+        expect(Math.min(...found.factors)).toBeGreaterThan(1);
+        worked++;
+      }
+      expect(worked).toBeGreaterThan(0);
+    }
   });
 });
 
