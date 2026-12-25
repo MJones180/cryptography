@@ -67,7 +67,7 @@ main > h2 { margin-top: 72px; }
 .panel {
   --public: var(--primary-1); --secret: var(--on-navy); --result: var(--primary-2); --ink: var(--light-1); --bg: var(--dark-2);
   --muted: var(--light-1); --node: color-mix(in srgb, var(--light-1) 55%, var(--dark-2));
-  --rule: color-mix(in srgb, var(--primary-1) 20%, var(--dark-2)); --soft: color-mix(in srgb, var(--primary-1) 12%, var(--dark-2));
+  --rule: var(--dark-1); --soft: color-mix(in srgb, var(--primary-1) 12%, var(--dark-2));
   display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr); gap: 28px clamp(28px, 3.4vw, 48px); align-items: start;
   margin-top: 20px; padding: var(--pad); border-radius: var(--radius);
   background: var(--dark-2); color: var(--light-1); scroll-margin-top: 16px;
@@ -258,7 +258,7 @@ svg .big { font: 700 26px var(--display); } svg .mid { font-size: 18px; }
 .level p { margin: 0 0 0 10px; font-size: 17px; }
 .like { margin-top: 28px; padding: clamp(28px, 4vw, 40px); border-radius: var(--radius); background: var(--dark-1); color: var(--light-2); }
 .like h2 { font-size: 24px; } .like p { max-width: 46em; font-size: 20px; }
-.swap { margin-top: 16px; padding: 8px 0; border: 0; background: none; color: var(--primary-1); font: 700 17px var(--display); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .swap:hover { color: var(--light-2); }
+.swap { margin-top: 16px; padding: 8px 0; border: 0; background: none; color: inherit; font: 700 17px var(--display); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; } .swap:hover { color: var(--primary-1); }
 .formally { max-width: none; margin-top: 14px; padding: 14px 18px; border-radius: 18px; background: var(--light-1); font-size: 17px; line-height: 1.55; } .panel .formally { background: var(--soft); }
 .now .plain { font-size: 20px; } sub { font-size: .74em; line-height: 0; }
 .names dt { overflow-wrap: anywhere; }
