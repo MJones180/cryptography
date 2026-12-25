@@ -43,8 +43,8 @@ export const LEVELS: Record<string, Level> = {
     like: "Imagine agreeing on a secret paint color while people watch. You and a friend start with the same yellow, each stir in a private color, swap pots, and stir in your private color again. You both end up with the same shade, and nobody watching can copy it.",
     lock: "Mixing is easy. Un-mixing is not.",
     steps: [
-      ["Alice and Bob agree on two starting numbers in the open. These are like the shared yellow paint.", "It doesn't matter who hears them. The secret comes later.", "Fix a cyclic group G of prime order q with generator g. This demo uses the full multiplicative group mod p, whose order is composite, so it leaks through small subgroups. Real deployments use a safe prime or a prime-order subgroup."],
-      ["Alice picks a secret number and mixes it into the shared ones. The result looks unrelated to her secret.", "In the picture, each dot is a possible result. They're scattered with no pattern, so the result doesn't point back to the secret.", "a is uniform in [1, q − 1] and A = g^a, computed in O(log a) group operations. Recovering a from A is the discrete logarithm problem (DLP)."],
+      ["Alice and Bob agree on two starting numbers in the open. These are like the shared yellow paint.", "It doesn't matter who hears them. The secret comes later. The pictures here use paint colors to stand for the numbers.", "Fix a cyclic group G of prime order q with generator g. This demo uses the full multiplicative group mod p, whose order is composite, so it leaks through small subgroups. Real deployments use a safe prime or a prime-order subgroup."],
+      ["Alice picks a secret number and mixes it into the shared ones. The result looks unrelated to her secret.", "In the picture, her secret color is stirred into the yellow. Seeing the mix doesn't tell you which color went in.", "a is uniform in [1, q − 1] and A = g^a, computed in O(log a) group operations. Recovering a from A is the discrete logarithm problem (DLP)."],
       ["Bob does the same with his own secret number.", "Neither has told anybody their secret, not even each other.", "B = g^b. Fresh a and b for every session (ephemeral keys) give forward secrecy: stealing a long-term key later doesn't expose old sessions."],
       ["They swap their mixed results. Everyone can see them, and that's fine.", "Only the mixed versions travel. The secret numbers never leave home.", "The transcript is (g, g^a, g^b). Receivers must validate the values: reject 0, 1 and p − 1, and check group membership, to prevent small-subgroup attacks."],
       ["Each mixes their own secret into what they received. Both get exactly the same number.", "Alice's then Bob's, or Bob's then Alice's: the order makes no difference. That shared number becomes the key for their conversation.", "B^a = g^(ab) = A^b. The raw group element isn't uniform bits, so it goes through a key derivation function such as HKDF, together with the transcript."],
@@ -141,10 +141,10 @@ export const LEVELS: Record<string, Level> = {
       ["Here are two long arrows that reach exactly the same dots.", "They're correct but awkward, like a bad map. The good map is the secret, and the bad one is shared.", "B′ = BU with U an integer matrix of determinant ±1 (unimodular). Here the columns of U are (3, 2) and (4, 3), with determinant 1."],
       ["Pick any spot and find the dot closest to it. With the good map, you count a few steps and you're there.", "Alice can do this because she has the good map.", "This is Babai's rounding: v = B⌊B^(−1)t⌉. The error lies in the parallelepiped spanned by the basis, centered at the origin, so short and nearly orthogonal vectors give a close point."],
       ["Try the same with the bad map and you end up far away.", "On this flat picture you could just look. With hundreds of directions, nobody can.", "This is the closest vector problem (CVP), NP-hard in general. Reducing the basis with LLL takes polynomial time but leaves an approximation factor exponential in the dimension. BKZ trades time for quality."],
-      ["The same idea can be written as a list of sums that share a secret set of numbers.", "If the answers were exact, solving it would be school homework. So one more trick is needed.", "b = As mod q defines a q-ary lattice. Without noise, Gaussian elimination recovers s in O(n^3) operations."],
-      ["Change each answer by a tiny amount, on purpose.", "Every clue is now slightly wrong, like a witness who is always off by a minute or two.", "LWE: given (A, b = As + e mod q) with small e, find s. The decision version asks to tell b from uniform. Regev (2005) reduced worst-case lattice problems to it, using a quantum reduction."],
+      ["The same idea can be written as a list of clues about four secret numbers. Each clue blends the four in different amounts, and a dial shows the result.", "If the dials were exact, enough clues would give the secret away. Working it out would be school homework. So one more trick is needed.", "b = As mod q defines a q-ary lattice. Without noise, Gaussian elimination recovers s in O(n^3) operations."],
+      ["Nudge each dial by a tiny amount, on purpose.", "Every clue is now slightly wrong, like a witness who is always off by a minute or two.", "LWE: given (A, b = As + e mod q) with small e, find s. The decision version asks to tell b from uniform. Regev (2005) reduced worst-case lattice problems to it, using a quantum reduction."],
       ["Try to work out the secret from the wrong clues and the mistakes snowball.", "The attacker's answers land nowhere near the real ones. Set the errors to zero and watch the attack work.", "Elimination multiplies rows by coefficients of size up to q, so the noise becomes uniform. Real attacks embed LWE as a unique-SVP instance and run BKZ, costing about 2^(0.292β) for block size β, or 2^(0.265β) with quantum sieving."],
-      ["Bob adds up a few of the clues, chosen at random, and hides a yes or no in the total.", "Nobody can tell which clues he picked, so the total looks random.", "Regev encryption: for random r in {0, 1}^m, u = A^T·r and v = b^T·r + ⌊q/2⌋μ. The leftover hash lemma, or a second use of LWE, makes (u, v) look uniform."],
+      ["Bob adds up a few of the clues, chosen at random. To say yes, he turns the final dial half way around. To say no, he leaves it.", "Nobody can tell which clues he picked, so the total looks random.", "Regev encryption: for random r in {0, 1}^m, u = A^T·r and v = b^T·r + ⌊q/2⌋μ. The leftover hash lemma, or a second use of LWE, makes (u, v) look uniform."],
       ["Alice removes the secret part. What's left is near the top or near the bottom of the ring, which gives the yes or no.", "The small errors nudge it slightly, but not enough to cross to the wrong side.", "v − u·s = e·r + ⌊q/2⌋μ, which is correct whenever |e·r| < q/4. Real parameters make failure so rare that it can't be used to attack the key."],
     ],
     formal: [
@@ -209,12 +209,30 @@ export const LEVELS: Record<string, Level> = {
 /** Picture captions that replace ones with symbols in them, by page and step. */
 export const SIMPLE_CAPTIONS: Record<string, Record<number, string>> = {
   rsa: {
-    4: "Green numbers are the ones that count. Crossed-out ones can be divided by one of the two secret primes.",
-    5: "The blue number is the one Alice publishes. Green numbers would have worked too.",
+    1: "Each box is one person's cookies. White ones are left over. Six cookies can be shared fairly, but a prime number of cookies never can, unless each person gets just one.",
+    2: "The two orange sides are secret. The blue total is public. Counting the dots is easy when you know both sides.",
+    4: "Alice starts from the two primes, so she can make the helper number. The spy has only the total, so they can't.",
+    5: "Blue means public. The two published numbers together are the padlock, and it's fine for a spy to have one, because it only locks.",
     6: "Start at the blue 0 and keep walking around in equal strides. The number of strides it takes to land on the green 1 is the private key.",
+    7: "Top: your message goes through the padlock and comes out as another number. Bottom: five messages in a row, and where each one ends up. With numbers this small a few messages barely move. With real sizes they scatter.",
+    8: "The same locked message with two different keys. Only the right one gives the message back.",
     9: "Go down each column. Alice knows the two primes, so she can fill in every box. The spy is stuck at the second row, and everything below depends on it.",
   },
-  lattices: { 5: "Each row of blue numbers, combined with the orange secret, gives one answer on the right." },
+  "diffie-hellman": {
+    1: "One pot of yellow paint in the middle, where everyone can see it.",
+    2: "Alice has two pots: her secret color, and that color stirred into the yellow. Move the slider to change her secret.",
+    3: "Bob has made his own pair. Neither can see the other's pots.",
+    4: "Only the two mixes have moved to the middle. The secret colors stayed where they were.",
+    5: "Look at the last pot on the left and on the right. They're the same color, and it's nowhere in the middle.",
+    6: "The spy stirs together everything in the middle and gets the wrong color, because there's too much yellow in it.",
+  },
+  lattices: {
+    5: "The blue bars show how much of each secret number goes into a clue. The hand on the dial is the answer.",
+    6: "The dashed line is where the hand should point. The orange sliver is the mistake added on purpose. Make the mistakes bigger to widen it.",
+    7: "One line for each secret number. Orange is where it really is and green is what the attacker works out. Set the mistakes to 0 and they land on top of each other.",
+    8: "The three outlined clues are the ones Bob picked. Below, his total before and after he hides the answer.",
+    9: "This is Alice's dial after she removes the secret part. The small white dot is where it would point with no mistakes. It's a little off, but still on the correct side.",
+  },
   aes: { 5: "One column goes in on the left. All four boxes come out changed." },
 };
 
@@ -224,7 +242,7 @@ export const SIMPLE_TITLES: Record<string, Record<number, string>> = {
   "elliptic-curves": { 3: "Make the first jump", 4: "Jump again", 5: "Keep jumping" },
   aes: { 3: "Swap every box", 4: "Slide the rows", 5: "Stir the columns", 6: "Blend in the password again", 8: "Watch a tiny change spread" },
   "sha-256": { 2: "Fill up the box", 4: "Do one stir", 5: "Stir 64 times" },
-  lattices: { 5: "Turn it into sums", 6: "Add small mistakes", 8: "Hide a yes or no", 9: "Read it with the secret" },
+  lattices: { 5: "Turn it into clues", 6: "Add small mistakes", 8: "Hide a yes or no", 9: "Read it with the secret" },
 };
 
 /** Demo introductions without notation, by title. */
@@ -237,4 +255,15 @@ export const SIMPLE_PLAYS: Record<string, string> = {
   "Alice's shortcut": "If a spy has to count every jump, how does Alice make so many? She uses a shortcut: each step doubles how far she has gone, so 10 steps already take her past 1,000 jumps.",
   "Watch one change spread": "Each row is one stir of the blender, from top to bottom. Bright dots are places where two almost identical messages now differ.",
   "Send a letter": "Your letter is sent as eight yes-or-no answers. Turn up the errors and see when it stops arriving correctly.",
+};
+
+/** Control labels without notation. */
+export const SIMPLE_LABELS: Record<string, string> = {
+  "Secret primes p and q": "Alice's two secret primes",
+  "Message m (a number)": "Bob's message (a number)",
+  "Hops around the clock": "Strides around the clock",
+  "Alice's secret a": "Alice's secret number",
+  "Bob's secret b": "Bob's secret number",
+  "Size of the errors": "Size of the mistakes",
+  "Secret bit to send": "Secret answer to send",
 };

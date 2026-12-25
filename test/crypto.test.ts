@@ -9,7 +9,7 @@ import { LEVELS } from "../src/levels";
 import { acronymsIn } from "../src/glossary";
 import { encode, locateError } from "../src/crypto/hamming";
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../src/crypto/lamport";
-import { babai, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis } from "../src/crypto/lattice";
+import { babai, lwe, lweDecrypt, lweEncrypt, reduceBasis, solveMod, type Basis } from "../src/crypto/lattice";
 import { mcDecrypt, mcEncrypt } from "../src/crypto/mceliece";
 import { gcd, modPow, powSteps } from "../src/crypto/math";
 import { authPath, climb, merkleTree } from "../src/crypto/merkle";
@@ -129,6 +129,15 @@ describe("McEliece on a 7-bit code", () => {
       const m = [8, 4, 2, 1].map((b) => +!!(v & b));
       for (let e = -1; e < 7; e++) expect(mcDecrypt(mcEncrypt(m, e).sent).message).toEqual(m);
     }
+  });
+});
+
+describe("basis reduction", () => {
+  it("keeps the same lattice and ends on the shortest vectors", () => {
+    const steps = reduceBasis([[17, 14], [27, 23]]);
+    for (const { basis: [u, v] } of steps) expect(Math.abs(u[0] * v[1] - u[1] * v[0])).toBe(13);
+    const lengths = steps.at(-1)!.basis.map(([x, y]) => x * x + y * y);
+    expect(lengths).toEqual([10, 17]);
   });
 });
 

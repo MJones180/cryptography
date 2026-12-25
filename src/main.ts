@@ -97,7 +97,7 @@ function show(viz: Viz, first: number): void {
   const stop = new AbortController();
   cleanups.push(() => stop.abort());
   const plays = PLAY[viz.id].map((p) => {
-    const card = el("section", "card play-card");
+    const card = el("section", `card play-card${p.advanced ? " adv" : ""}`);
     const box = el("div");
     card.append(el("h3", "", p.title), ...(SIMPLE_PLAYS[p.title] ? [plain(rich("p", "", SIMPLE_PLAYS[p.title])), adv(rich("p", "", p.intro))] : [rich("p", "", p.intro)]), box);
     p.mount(box, stop.signal);

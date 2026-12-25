@@ -17,6 +17,19 @@ export function babai(basis: Basis, t: Vec): { coeffs: Vec; point: Vec } {
   return { coeffs: [i, j], point: combine(basis, i, j) };
 }
 
+/** Lagrange–Gauss reduction. Each entry is the basis after subtracting `times` copies of the shorter vector from the longer. */
+export function reduceBasis(basis: Basis): { basis: Basis; times: number }[] {
+  const len = (v: Vec) => v[0] ** 2 + v[1] ** 2;
+  const sort = ([a, b]: Basis): Basis => (len(a) <= len(b) ? [a, b] : [b, a]);
+  const steps = [{ basis: sort(basis), times: 0 }];
+  for (;;) {
+    const [u, v] = steps.at(-1)!.basis;
+    const times = Math.round((u[0] * v[0] + u[1] * v[1]) / len(u));
+    if (!times) return steps;
+    steps.push({ basis: sort([u, [v[0] - times * u[0], v[1] - times * u[1]]]), times });
+  }
+}
+
 /** b = A s + e (mod q) */
 export const lwe = (A: number[][], s: number[], e: number[], q: number): number[] =>
   A.map((row, i) => mod(row.reduce((sum, a, j) => sum + a * s[j], 0) + e[i], q));

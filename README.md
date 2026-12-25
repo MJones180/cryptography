@@ -14,6 +14,7 @@ npm run build   # type-check and bundle into dist/
 - `src/captions.ts`: the "What you're seeing" line for every step
 - `src/levels.ts`: every step in simple and advanced wording; `src/level.ts` is the switch
 - `src/story.ts`: the four-frame picture stories; `src/strength.ts`: strength against key size
+- `src/simple.ts`: step pictures for the Simple level (padlocks, paint pots, dials)
 - `src/quantum.ts`: the quantum computers page
 - `src/handshake.ts`: the website connection on the start page
 - `src/play.ts`: the hands-on extras, such as cracking a key or mining a block

@@ -1,5 +1,8 @@
 import { primitiveRoot } from "../crypto/dh";
 import { modPow, powSteps, sup } from "../crypto/math";
+import { level } from "../level";
+import { hue, mix, YELLOW } from "../paint";
+import { pots, type Pot } from "../simple";
 import { dot, line, select, slider, svg, tag, text, whoKnows, type Viz } from "../ui";
 
 export const dh: Viz = {
@@ -43,6 +46,8 @@ export const dh: Viz = {
       const [l, r, t, bot] = [44, w - 14, 30, h - 48];
       const X = (v: number) => l + (v / p) * (r - l);
       const Y = (v: number) => bot - (v / p) * (bot - t);
+      const simply = level() === "simple";
+      prime.show(!simply);
       let s = line(l, bot, r, bot, "axis") + line(l, t, l, bot, "axis");
       for (const f of [0.25, 0.5, 0.75, 1]) {
         const v = Math.round((p - 1) * f);
@@ -64,12 +69,27 @@ export const dh: Viz = {
         if (at >= 3) s += tag(X(bv), Y(B), `Bob's B = ${B}`, w);
         if (at >= 5) s += tag(X(sx), Y(S), `shared key ${S}`, w, Y(S) < bot - 40);
       }
-      ctx.stage.innerHTML = svg(w, h, `Powers of ${g} modulo ${p}`, s);
+      if (simply) {
+        // Secret numbers become blues and purples, far from yellow, so that the spy's extra yellow shows.
+        const [ca, cb] = [av, bv].map((v) => hue(150 + (v / p) * 180));
+        const [ma, mb] = [mix([YELLOW, 1], [ca, 1]), mix([YELLOW, 1], [cb, 1])];
+        const shared = mix([YELLOW, 1], [ca, 1], [cb, 1]);
+        const own = (from: number, who: string, secret: Pot[1], mixed: Pot[1]): Pot[] => at < from ? [] : [
+          [`${who} secret`, secret],
+          ...(at < 4 ? [[`yellow + ${who} secret`, mixed] as Pot] : []),
+          ...(at >= 5 ? [["the shared key", shared] as Pot] : []),
+        ];
+        ctx.stage.replaceChildren(pots(own(2, "her", ca, ma), [
+          ["shared yellow", YELLOW],
+          ...(at >= 4 ? [["Alice's mix", ma], ["Bob's mix", mb]] as Pot[] : []),
+          ...(at === 6 ? [["spy stirs both: wrong color", mix([ma, 1], [mb, 1])] as Pot] : []),
+        ], own(3, "his", cb, mb)));
+      } else ctx.stage.innerHTML = svg(w, h, `Powers of ${g} modulo ${p}`, s);
       const keeps = (from: number, secret: string, value: string) => [
         ...(at >= from ? [secret, ...(at < 4 ? [value] : [])] : []),
         ...(at >= 5 ? [`key = ${S}`] : []),
       ];
-      ctx.stage.append(whoKnows(
+      if (!simply) ctx.stage.append(whoKnows(
         keeps(2, `a = ${av}`, `A = ${A}`),
         [`p = ${p}`, `g = ${g}`, ...(at >= 4 ? [`A = ${A}`, `B = ${B}`] : [])],
         keeps(3, `b = ${bv}`, `B = ${B}`),

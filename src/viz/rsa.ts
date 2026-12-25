@@ -1,5 +1,7 @@
 import { gcd, modPow, powSteps, sup } from "../crypto/math";
 import { rsaKey } from "../crypto/rsa";
+import { level } from "../level";
+import { cookies, flow, scatter, sides } from "../simple";
 import { dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
@@ -36,7 +38,7 @@ export const rsa: Viz = {
       const [p, q] = primes.value.split(",").map(Number);
       return rsaKey(p, q);
     };
-    const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 9 }, () => redraw());
+    const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 18 }, () => redraw());
 
     const guess = slider(ctx, { label: "Number of rows to try", min: 2, max: 11, value: 3, play: 900 }, () => redraw());
     const hops = slider(ctx, { label: "Hops around the clock", min: 0, max: 43, value: 43, play: 160 }, () => redraw());
@@ -106,6 +108,12 @@ export const rsa: Viz = {
       s += line(x, y, ...at(here), `drop ${count === d ? "result" : "secret"}`);
       s += text(x0 - 7, y0 - 12, 0, "tag") + text(x1 + 7, y1 - 12, 1, "tag");
       s += dot(...at(0), 7, "fill public") + dot(...at(1), 7, "fill result") + dot(x, y, 9, `fill ${count === d ? "result" : "secret"}`);
+      if (level() === "simple") {
+        s += text(cx, cy - 8, `${count} ${count === 1 ? "stride" : "strides"}`, "big") + text(cx, cy + 22, count === d ? "landed on 1" : "keep walking", "mid");
+        if (count === d) s += text(cx, cy + 48, `private key: ${d}`, "mid");
+        ctx.stage.innerHTML = svg(w, h, `Clock after ${count} strides`, s);
+        return;
+      }
       s += text(cx, cy - 8, `${count} ${count === 1 ? "hop" : "hops"} of ${e}`, "big") + text(cx, cy + 22, `${Math.floor((count * e) / phi)} full laps, now at ${here}`, "mid");
       if (count === d) s += text(cx, cy + 48, w < 440 ? `so d = ${d}` : `Landed on 1, so d = ${d}`, "mid");
       ctx.stage.innerHTML = svg(w, h, `Clock with ${phi} positions after ${count} hops of ${e}`, s);
@@ -120,6 +128,36 @@ export const rsa: Viz = {
       ctx.stage.replaceChildren(box, el("p", "caption", caption));
     };
 
+    /** Steps shown as objects at the simple level. Steps 3 and 6 use the same picture at both levels. */
+    const plainPicture = (w: number): boolean => {
+      const { p, q, n, phi, e, d } = key();
+      const [m, c] = [msg.value, modPow(msg.value, e, n)];
+      const padlock = `${n} and ${e}`;
+      if (ctx.step === 1) {
+        const box = el("div", "shares");
+        box.append(el("h4", "", "6 cookies: not a prime"), cookies(6, 2), cookies(6, 3), el("h4", "", `${p} cookies: a prime`));
+        for (let people = 2; people < Math.min(p, 7); people++) box.append(cookies(p, people));
+        ctx.stage.replaceChildren(box, flow("", [{ art: "shut", value: p, note: "first secret prime", role: "secret" }, { art: "shut", value: q, note: "second secret prime", role: "secret" }]));
+      } else if (ctx.step === 2) ctx.stage.innerHTML = sides(w, p, q);
+      else if (ctx.step === 4) ctx.stage.replaceChildren(
+        flow("Alice", [{ art: "shut", value: p, note: "prime", role: "secret" }, { art: "shut", value: q, note: "prime", role: "secret" }], { art: "shut", value: phi, note: "helper number", role: "secret" }),
+        flow("Spy", { art: "spy", value: n, note: "only the total", role: "public" }, { art: "ask", note: "stuck here" }));
+      else if (ctx.step === 5) ctx.stage.replaceChildren(
+        flow("Alice makes one padlock", [{ art: "same", value: n, note: "the total", role: "public" }, { art: "same", value: e, note: "second number", role: "public" }], { art: "open", value: padlock, note: "open padlock", role: "public" }),
+        flow("Everyone gets a copy", { art: "open", note: "public key", role: "public" }, [{ art: "person", note: "Bob" }, { art: "person", note: "anyone" }, { art: "spy", note: "even the spy" }]));
+      else if (ctx.step === 7) {
+        ctx.stage.innerHTML = scatter(w, n, m, (v) => modPow(v, e, n));
+        ctx.stage.prepend(flow("", { art: "letter", value: m, note: "message", role: "result" }, { art: "shut", value: padlock, note: "Alice's padlock", role: "public" }, { art: "mess", value: c, note: "locked message", role: "public" }));
+      } else if (ctx.step === 8) {
+        let wrong = d + 1;
+        while (modPow(c, wrong, n) === m && wrong < d + phi) wrong++;
+        ctx.stage.replaceChildren(
+          flow("Alice has the right key", { art: "mess", value: c, note: "locked message", role: "public" }, { art: "key", value: d, note: "private key", role: "secret" }, { art: "opened", value: m, note: "the message!", role: "result" }),
+          flow("A spy guesses a key", { art: "mess", value: c, note: "locked message", role: "public" }, { art: "key", value: wrong, note: "wrong key" }, { art: "torn", value: modPow(c, wrong, n), note: "nonsense" }));
+      } else return false;
+      return true;
+    };
+
     const redraw = ctx.onDraw((w) => {
       const { p, q, n, phi, e, d } = key();
       const m = msg.value;
@@ -130,28 +168,37 @@ export const rsa: Viz = {
       guess.show(ctx.step === 3);
       const tries = [2, 3, 5, 7, 11, 13].filter((t) => t <= p);
 
-      if (ctx.step === 1) {
+      const drawn = level() === "simple" && plainPicture(w);
+      if (drawn) { /* done above */ }
+      else if (ctx.step === 1) {
         const box = el("div", "numbers");
         box.style.gridTemplateColumns = "repeat(6, 1fr)";
         for (let v = 1; v <= 30; v++) box.append(el("span", v === p || v === q ? "secret" : PRIMES.includes(v) ? "on" : "", String(v)));
         ctx.stage.replaceChildren(box);
       }
-      if (ctx.step === 2) grid(() => "", `${p} rows of ${q} make ${n} squares. Only the total, ${n}, is made public.`);
-      if (ctx.step === 3) rectangle(w);
-      if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
-      if (ctx.step === 5) {
+      else if (ctx.step === 2) grid(() => "", `${p} rows of ${q} make ${n} squares. Only the total, ${n}, is made public.`);
+      else if (ctx.step === 3) rectangle(w);
+      else if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
+      else if (ctx.step === 5) {
         const box = el("div", "numbers");
         box.style.gridTemplateColumns = "repeat(6, 1fr)";
         for (let v = 2; v <= Math.min(phi - 1, 31); v++) box.append(el("span", v === e ? "public" : gcd(v, phi) === 1 ? "on" : "off", String(v)));
         ctx.stage.replaceChildren(box, el("p", "caption", `Cross out everything that shares a factor with ${phi}. Any number left would work, and we take the smallest, ${e}.`));
       }
-      if (ctx.step === 6) clock(w);
-      if (ctx.step === 7) ring(w, "encrypt");
-      if (ctx.step === 8) ring(w, "decrypt");
-      if (ctx.step === 9) {
+      else if (ctx.step === 6) clock(w);
+      else if (ctx.step === 7) ring(w, "encrypt");
+      else if (ctx.step === 8) ring(w, "decrypt");
+      else if (ctx.step === 9) {
+        const simply = level() === "simple";
         const box = el("div", "ladder");
         box.append(el("b"), el("b", "", "Alice"), el("b", "", "Spy"));
-        for (const [name, alice, spy, role] of [
+        for (const [name, alice, spy, role] of simply ? [
+          ["padlock", `${n} and ${e}`, `${n} and ${e}`, "public"],
+          ["two primes", `${p} and ${q}`, `must split ${n}`, "secret"],
+          ["helper number", String(phi), "needs the primes", "secret"],
+          ["private key", String(d), "needs the helper", "secret"],
+          ["message", String(m), "needs the key", "result"],
+        ] : [
           ["n, e and c", `${n}, ${e}, ${c}`, `${n}, ${e}, ${c}`, "public"],
           ["p and q", `${p} and ${q}`, `must factor ${n}`, "secret"],
           ["φ", String(phi), "needs p and q", "secret"],

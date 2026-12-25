@@ -86,7 +86,7 @@ const STORIES: Record<string, Frame[]> = {
 };
 
 const NS = "http://www.w3.org/2000/svg";
-function glyph(token: string): SVGElement {
+export function glyph(token: string): SVGElement {
   const [name, look = ""] = token.split(" ");
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");

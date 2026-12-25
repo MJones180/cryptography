@@ -2,15 +2,16 @@ import { aesTrace } from "./crypto/aes";
 import { primitiveRoot } from "./crypto/dh";
 import { encode, locateError } from "./crypto/hamming";
 import { lamportSecrets } from "./crypto/lamport";
-import { lwe, lweDecrypt, lweEncrypt } from "./crypto/lattice";
+import { combine, lwe, lweDecrypt, lweEncrypt, reduceBasis, type Basis, type Vec } from "./crypto/lattice";
 import { addMod, type FiniteCurve, type MaybePoint } from "./crypto/ecc";
 import { modPow } from "./crypto/math";
 import { rsaKey } from "./crypto/rsa";
 import { sha256, toHex, utf8 } from "./crypto/sha256";
-import { el, plainSlider, rich, table } from "./ui";
+import { hex, hue, mix, YELLOW } from "./paint";
+import { dot, el, line, plainSlider, rich, svg, table } from "./ui";
 
 /** A hands-on extra shown under an algorithm's walkthrough. `signal` aborts when the page changes. */
-export interface Play { title: string; intro: string; mount(box: HTMLElement, signal: AbortSignal): void }
+export interface Play { title: string; intro: string; /** Shown at the advanced level only. */ advanced?: boolean; mount(box: HTMLElement, signal: AbortSignal): void }
 
 const rand = (n: number) => {
   const buf = new Uint32Array(1);
@@ -145,10 +146,36 @@ export const PLAY: Record<string, Play[]> = {
         box.append(rich("p", "", "At a billion tries a second, a 617-digit n would take roughly 10^291 years this way. Smarter methods exist, but none come close to managing it."));
       },
     },
+    {
+      title: "Change a locked message",
+      advanced: true,
+      intro: "Textbook RSA is multiplicative: Enc(m) · Enc(k) = Enc(m · k). Bob sends an encrypted bid. Mallory multiplies it by k without decrypting anything, using only the public key.",
+      mount(box) {
+        const { n, e, d } = rsaKey(101, 113);
+        const bid = plainSlider(box, "Bob's bid m", 2, 100, 50, () => draw(), (v) => `$${v}`);
+        const k = plainSlider(box, "Mallory's factor k", 2, 20, 10, () => draw(), (v) => `×${v}`);
+        const out = el("div");
+        const note = el("p", "verdict");
+        box.append(out, note, rich("p", "", `Here n = ${n} and e = ${e}. OAEP padding stops this: a changed ciphertext no longer decrypts to valid padding, so it is rejected. Random padding also makes two encryptions of the same bid look different.`));
+        const draw = () => {
+          const [m, f] = [bid.valueAsNumber, k.valueAsNumber];
+          const c = modPow(m, e, n);
+          const forged = (c * modPow(f, e, n)) % n;
+          out.replaceChildren(table("", [
+            ["Bob encrypts", `${m}^${e} mod ${n}`, String(c)],
+            ["Mallory multiplies", `${c} × ${f}^${e} mod ${n}`, String(forged)],
+            ["Alice decrypts", `${forged}^${d} mod ${n}`, String(modPow(forged, d, n))],
+          ], ["Who", "Calculation", "Result"]));
+          note.textContent = `✗ Bob bid $${m}. Alice reads $${modPow(forged, d, n)}, and nothing looks wrong.`;
+        };
+        draw();
+      },
+    },
   ],
   "diffie-hellman": [
     {
       title: "The same idea with paint",
+      advanced: true,
       intro: "Mixing paint is easy and unmixing it isn't. Alice and Bob each stir a secret color into the same public yellow, swap the results, then stir in their own secret again.",
       mount(box) {
         const a = plainSlider(box, "Alice's secret color", 0, 359, 350, () => draw(), () => "");
@@ -156,36 +183,25 @@ export const PLAY: Record<string, Play[]> = {
         const cols = el("div", "who paints");
         const note = el("p", "verdict");
         box.append(cols, note, rich("p", "", "Real Diffie–Hellman uses powers of numbers where this uses paint. Either way, the order you mix in doesn't matter, and that is why both sides end up with the same thing."));
-        const color = (h: number): number[] => [0, 8, 4].map((k) => {
-          const x = (k + h / 30) % 12;
-          return 255 * (0.5 - 0.42 * Math.max(-1, Math.min(x - 3, 9 - x, 1)));
-        });
-        const yellow = color(50);
-        /** Average of [color, parts] pairs. */
-        const mix = (...parts: [number[], number][]) => {
-          const total = parts.reduce((t, [, n]) => t + n, 0);
-          return [0, 1, 2].map((i) => parts.reduce((t, [c, n]) => t + c[i] * n, 0) / total);
-        };
-        const css = (c: number[]) => `rgb(${c.map(Math.round).join(" ")})`;
         const draw = () => {
-          const [sa, sb] = [color(a.valueAsNumber), color(b.valueAsNumber)];
-          const [ma, mb] = [mix([yellow, 1], [sa, 1]), mix([yellow, 1], [sb, 1])];
+          const [sa, sb] = [hue(a.valueAsNumber), hue(b.valueAsNumber)];
+          const [ma, mb] = [mix([YELLOW, 1], [sa, 1]), mix([YELLOW, 1], [sb, 1])];
           const [ka, kb] = [mix([mb, 2], [sa, 1]), mix([ma, 2], [sb, 1])];
           const side = (role: string, title: string, pots: [string, number[]][]) => {
             const col = el("div", role);
             col.append(el("h4", "", title));
             for (const [label, c] of pots) {
               const pot = el("i");
-              pot.style.background = css(c);
+              pot.style.background = hex(c);
               col.append(pot, el("p", "", label));
             }
             cols.append(col);
           };
           cols.replaceChildren();
           side("secret", "Only Alice", [["her secret", sa], ["Bob's mix + her secret", ka]]);
-          side("public", "Everyone", [["shared yellow", yellow], ["Alice's mix", ma], ["Bob's mix", mb], ["both mixes: the spy's best try", mix([ma, 1], [mb, 1])]]);
+          side("public", "Everyone", [["shared yellow", YELLOW], ["Alice's mix", ma], ["Bob's mix", mb], ["both mixes: the spy's best try", mix([ma, 1], [mb, 1])]]);
           side("secret", "Only Bob", [["his secret", sb], ["Alice's mix + his secret", kb]]);
-          note.textContent = css(ka) === css(kb) ? "✓ Alice and Bob have the same color. The spy's mix has too much yellow in it." : "The colors differ.";
+          note.textContent = hex(ka) === hex(kb) ? "✓ Alice and Bob have the same color. The spy's mix has too much yellow in it." : "The colors differ.";
         };
         draw();
       },
@@ -482,6 +498,68 @@ export const PLAY: Record<string, Play[]> = {
     },
   ],
   lattices: [
+    {
+      title: "Repair a bad basis",
+      advanced: true,
+      intro: "In two dimensions the bad basis can be fixed. Lagrange–Gauss reduction subtracts the nearest whole multiple of the shorter vector from the longer one, and repeats until nothing changes. The view zooms in as the vectors shrink.",
+      mount(box, signal) {
+        const good: Basis = [[4, 1], [-1, 3]];
+        const starts: Record<string, Basis> = {
+          "Bad": [combine(good, 3, 2), combine(good, 4, 3)],
+          "Worse": [combine(good, 5, 3), combine(good, 8, 5)],
+        };
+        const wrap = el("div", "field");
+        const lab = el("label", "", "Starting basis") as HTMLLabelElement;
+        const pick = document.createElement("select");
+        pick.id = lab.htmlFor = "play-basis";
+        for (const name of Object.keys(starts)) pick.add(new Option(name));
+        wrap.append(lab, pick);
+        const view = el("div", "reduce");
+        const next = button("Subtract", () => {
+          at = at + 1 < reduceBasis(starts[pick.value]).length ? at + 1 : 0;
+          draw();
+        });
+        const out = el("div");
+        const note = el("p", "verdict");
+        note.setAttribute("role", "status");
+        let at = 0;
+        pick.addEventListener("change", () => {
+          at = 0;
+          draw();
+        });
+        box.append(wrap, view, next, note, out, rich("p", "", "The defect is |u|·|v| / |det B|, which is 1 for perpendicular vectors. In dimension 2 this always finds a shortest vector, in O(log) steps. LLL extends the idea to n dimensions in polynomial time, but the guarantee weakens to a factor of about 2^(n/2). At the block sizes needed to break ML-KEM, the better BKZ algorithm takes far too long."));
+        const draw = () => {
+          const w = view.clientWidth;
+          if (!w) return;
+          const steps = reduceBasis(starts[pick.value]);
+          const { basis } = steps[at];
+          const size = (v: Vec) => Math.hypot(...v);
+          const minus = (t: string) => t.replaceAll("-", "−");
+          // Zoom in as the vectors shrink, or the last ones would be specks.
+          const reach = Math.max(size(basis[1]) * 1.15, 9);
+          const h = Math.min(w, 420);
+          const u = h / 2 / reach;
+          const X = (x: number) => w / 2 + x * u;
+          const Y = (y: number) => h / 2 - y * u;
+          let s = "";
+          for (let i = -60; i <= 60; i++) for (let j = -60; j <= 60; j++) {
+            const [x, y] = combine(good, i, j);
+            if (Math.abs(x) * u < w / 2 - 3 && Math.abs(y) * u < h / 2 - 3) s += dot(X(x), Y(y), 3, "node");
+          }
+          const done = at === steps.length - 1;
+          for (const v of basis) s += line(X(0), Y(0), X(v[0]), Y(v[1]), `stroke ${done ? "secret" : "public"} arrow tip`);
+          view.innerHTML = svg(w, h, `Basis (${basis[0].join(", ")}) and (${basis[1].join(", ")})`, s);
+          out.replaceChildren(table("", steps.slice(0, at + 1).map(({ basis: [a, b], times }, i) => [
+            i ? minus(`Subtract ${times}×`) : "Start", minus(`(${a.join(", ")})`), minus(`(${b.join(", ")})`), ((size(a) * size(b)) / 13).toFixed(2),
+          ]), ["Step", "Shorter u", "Longer v", "Defect"]));
+          next.textContent = done ? "Start over" : "Subtract";
+          note.textContent = done ? `✓ Reduced in ${at} steps. These are the shortest possible vectors.` : "The vectors are long and nearly parallel. Subtract to shorten one.";
+        };
+        addEventListener("resize", draw, { signal });
+        addEventListener("levelchange", draw, { signal });
+        requestAnimationFrame(draw);
+      },
+    },
     {
       title: "Send a letter",
       intro: "A letter is 8 bits, so it is sent as 8 separate encryptions, each using a random choice of rows. Turn up the errors to find where decryption starts to fail.",

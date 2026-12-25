@@ -1,4 +1,5 @@
 import { fill } from "./glossary";
+import { SIMPLE_LABELS } from "./levels";
 
 /** One stage of an algorithm. `math` holds the working with the current numbers. */
 export interface Step {
@@ -89,6 +90,7 @@ let uid = 0;
 function field(ctx: Ctx, label: string, input: HTMLElement): HTMLElement {
   const wrap = el("div", "field");
   const lab = el("label", "", label) as HTMLLabelElement;
+  if (SIMPLE_LABELS[label]) lab.replaceChildren(el("span", "plain", SIMPLE_LABELS[label]), el("span", "adv", label));
   input.id = lab.htmlFor = `control-${++uid}`;
   wrap.append(lab, input);
   ctx.controls.append(wrap);

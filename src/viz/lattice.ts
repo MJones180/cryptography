@@ -1,4 +1,6 @@
 import { babai, combine, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis, type Vec } from "../crypto/lattice";
+import { level } from "../level";
+import { clues, dials, flow } from "../simple";
 import { dot, el, line, select, slider, svg, tag, text, type Role, type Viz } from "../ui";
 
 const GOOD: Basis = [[4, 1], [-1, 3]];
@@ -47,7 +49,7 @@ export const lattice: Viz = {
   mount(ctx) {
     let target: Vec = [-8.4, -0.1];
     const noise = slider(ctx, { label: "Size of the errors", min: 0, max: 3, value: 1 }, () => redraw());
-    const bit = select(ctx, "Secret bit to send", { "0": "0", "1": "1" }, "1", () => redraw());
+    const bit = select(ctx, "Secret bit to send", { "0": "0 (no)", "1": "1 (yes)" }, "1", () => redraw());
 
     let toLattice: ((x: number, y: number) => Vec) | null = null;
     const move = (e: PointerEvent) => {
@@ -96,24 +98,26 @@ export const lattice: Viz = {
     /** Each number of the secret on its own 0 to 96 line, with the attacker's answer beside the truth. */
     const misses = (w: number, guess: number[], solved: boolean) => {
       const X = (v: number) => 24 + (v / (Q - 1)) * (w - 48);
-      let s = text(24, 24, "0", "muted") + text(w - 24, 24, String(Q - 1), "muted");
+      const simply = level() === "simple";
+      let s = simply ? "" : text(24, 24, "0", "muted") + text(w - 24, 24, String(Q - 1), "muted");
       S.forEach((real, i) => {
         const y = 80 + i * 82;
         s += line(X(0), y, X(Q - 1), y, "axis");
-        s += text(X(real), y + 34, real, "mid");
+        s += simply ? text(X(0), y - 24, `Secret number ${i + 1}`, "mid", "start") : text(X(real), y + 34, real, "mid");
         if (guess[i] !== undefined && guess[i] !== real) s += line(X(real), y, X(guess[i]), y, "span");
         s += dot(X(real), y, 11, "fill secret", `Real: ${real}`);
         if (guess[i] === undefined) return;
         s += dot(X(guess[i]), y, solved ? 6 : 11, "fill result", `Attacker's answer: ${guess[i]}`);
-        if (guess[i] !== real) s += text(X(guess[i]), y - 20, guess[i], "mid");
+        if (guess[i] !== real && !simply) s += text(X(guess[i]), y - 20, guess[i], "mid");
       });
       ctx.stage.innerHTML = svg(w, 370, "Attacker's answers compared with the real secret", s);
-      ctx.stage.append(el("p", "caption", solved ? "✓ They match: without errors the secret is exposed." : "✗ Not even close: the small errors ruined the calculation."));
+      ctx.stage.append(el("p", "caption", solved ? `✓ They match: without ${simply ? "mistakes" : "errors"} the secret is exposed.` : `✗ Not even close: the small ${simply ? "mistakes" : "errors"} ruined the calculation.`));
     };
 
     /** Decryption as a place on a ring of 97: near the top reads as 0, near the bottom as 1. */
     const ring = (w: number, left: number, read: number, sent: number) => {
       const h = Math.min(w, 460);
+      const simply = level() === "simple";
       const [cx, cy, R] = [w / 2, h / 2, h / 2 - 60];
       const at = (i: number, r = R): [number, number] => {
         const a = (i / Q) * 2 * Math.PI - Math.PI / 2;
@@ -126,10 +130,10 @@ export const lattice: Viz = {
       }
       s += line(...at(Q / 4, R - 26), ...at(Q / 4, R + 22), "split") + line(...at((3 * Q) / 4, R - 26), ...at((3 * Q) / 4, R + 22), "split");
       s += line(cx, cy, ...at(left, R - 14), "stroke result") + dot(...at(left), 11, "fill result");
-      s += text(cx, 24, "this half reads as 0", "mid") + text(cx, h - 12, "this half reads as 1", "mid");
+      s += text(cx, 24, simply ? "this half means no" : "this half reads as 0", "mid") + text(cx, h - 12, simply ? "this half means yes" : "this half reads as 1", "mid");
       // Keep the words on the side away from the pointer.
       const y = read ? cy - 46 : cy + 40;
-      s += text(cx, y, `landed on ${left}`, "big fit") + text(cx, y + 28, `so the bit is ${read}`, "mid");
+      s += simply ? text(cx, y + 10, read ? "It's a yes" : "It's a no", "big fit") : text(cx, y, `landed on ${left}`, "big fit") + text(cx, y + 28, `so the bit is ${read}`, "mid");
       s += dot(...at(sent * 48, R + 17), 4, "fill length", `With no errors it would land exactly on ${sent * 48}`);
       ctx.stage.innerHTML = svg(w, h, `Ring of 97 positions. The result ${left} reads as ${read}.`, s);
     };
@@ -157,10 +161,17 @@ export const lattice: Viz = {
       if (at === 2) drawGrid(w, true, true, false);
       if (at === 3) drawGrid(w, true, false, true);
       if (at === 4) drawGrid(w, true, true, true);
-      if (at === 5) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "=", matrix(col(clean), "exact answers", "")));
-      if (at === 6) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "+", matrix(col(e), "e, errors", "secret"), "=", matrix(col(b), "b, public", "public")));
-      if (at === 7) misses(w, guess, solved);
-      if (at === 8) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public", ROWS), matrix(col(b), "b, public", "public", ROWS)), equation("add up →", matrix([u], "u", "public"), matrix([[v]], "v", "public")));
+      if (level() === "simple" && [5, 6, 8].includes(at)) {
+        if (at < 8) ctx.stage.replaceChildren(
+          flow("", [1, 2, 3, 4].map((i) => ({ art: "shut", note: `secret ${i}`, role: "secret" as const }))),
+          clues(A, at === 5 ? clean : b, clean, Q));
+        else ctx.stage.replaceChildren(
+          clues(A, b, b, Q, ROWS),
+          dials(["three clues added up", lweEncrypt(A, b, ROWS, 0, Q).v, Q], [+bit.value ? "yes: turn it half way" : "no: leave it alone", v, Q]));
+      } else if (at === 5) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "=", matrix(col(clean), "exact answers", "")));
+      else if (at === 6) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "+", matrix(col(e), "e, errors", "secret"), "=", matrix(col(b), "b, public", "public")));
+      else if (at === 7) misses(w, guess, solved);
+      else if (at === 8) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public", ROWS), matrix(col(b), "b, public", "public", ROWS)), equation("add up →", matrix([u], "u", "public"), matrix([[v]], "v", "public")));
       if (at === 9) ring(w, dec.left, dec.bit, +bit.value);
 
       return [
