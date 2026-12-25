@@ -140,7 +140,7 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
   const key = el("p", "swatches");
   key.append(el("span", "public", "Ordinary computer"), el("span", "result", "Quantum computer"));
   search.append(
-    rich("p", "plain", "AES and SHA-256 have no hidden pattern to find, so a quantum computer can only guess faster. Careful with these bars: 2^128 means 2 multiplied by itself 128 times, so even a slightly longer bar means vastly more work."),
+    rich("p", "plain", "AES and SHA-256 have no hidden pattern to find, so a quantum computer can only guess faster. Careful with these bars: 2^128 means 128 twos multiplied together, so even a slightly longer bar means vastly more work."),
     rich("p", "adv", "AES and SHA-256 have no hidden pattern to find. The best known quantum attack, Grover's algorithm, only makes guessing faster: it halves the exponent. The bars show the exponent, so a slightly longer bar already means far more work."),
     key, bars,
     rich("p", "", "2^128 tries is still far out of reach, so AES-256 and SHA-256 are fine. AES-128 looks weaker on paper, but those 2^64 steps have to run one after another on a quantum computer, which makes the attack impractical in reality."),

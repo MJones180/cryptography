@@ -141,10 +141,10 @@ export function compare(main: HTMLElement, signal: AbortSignal): void {
     ["SLH-DSA-128s", "Signatures", "Hash functions", "32 bytes", "7,856 bytes", "✓ Believed safe"],
     ["AES-128", "Encrypting data", "Scrambling", "None (16-byte shared key)", "Message plus a tag", "✓ Holds up"],
     ["SHA-256", "Fingerprints", "Scrambling", "None", "32-byte hash", "✓ Holds up"],
-  ], ["Scheme", "Job", "Rests on", "Public key", "What gets sent", "Quantum computer"]));
+  ], ["Scheme", "Job", "Relies on", "Public key", "What gets sent", "Quantum computer"]));
   main.replaceChildren(
     el("h1", "", "Side by side"),
-    rich("p", "lead", "All of these are about equally strong today: 128-bit security, meaning roughly 2^128 steps to break. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
+    rich("p", "lead", "All of these are about equally strong today: 128-bit security, meaning roughly 2^128 steps to break. The quantum-safe options take up more space: either the key or what gets sent is bigger."),
     strength, sizeChart(), card,
   );
 }

@@ -20,9 +20,9 @@ export const merkle: Viz = {
   group: "Less common",
   job: "Quantum-safe signatures",
   ownColors: { simple: [8, 9], advanced: [4, 5, 6, 8, 9] },
-  quick: "Publish the hashes of some secret values. To sign, reveal the secrets that match your message; anyone can hash them and check. Each set works only once, so a tree of hashes bundles many sets under one short public key.",
+  quick: "A hash is a short fingerprint of some data. Publish the hashes of some secret values. To sign, reveal the secrets that match your message, and anyone can hash them and check. Each set works only once, so a tree of hashes bundles many sets under one short public key.",
   facts: {
-    used: "Uncommon, mainly for signing firmware. The hash tree on its own is everywhere: Bitcoin, Git-like storage and web certificate logs.",
+    used: "Uncommon, mainly for signing firmware. The hash tree on its own is everywhere: Bitcoin, Git and web certificate logs.",
     lock: "One-way hashing: given a hash, find an input that produces it.",
     quantum: "Believed safe, and the most cautious option.",
   },
@@ -53,7 +53,7 @@ export const merkle: Viz = {
       const box = el("div", "pairs");
       const cell = (cls: string, value: string) => el("span", cls, value);
       for (const v of [0, 1]) {
-        box.append(el("b", "", `for a ${v}`));
+        box.append(el("b", "", `for ${v}`));
         bits.forEach((bit, i) => {
           const used = bit === v;
           const other = [1 - bits[0], ...bits.slice(1)][i] === v;

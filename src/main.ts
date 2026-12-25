@@ -238,15 +238,16 @@ function show(viz: Viz, first: number): void {
   // Built last, from the words actually on the page.
   const dl = el("dl");
   const listNames = () => {
-  dl.replaceChildren();
-  names.hidden = true;
-  const found = acronymsIn(`${viz.name} ${main.innerText}`);
-  names.hidden = false;
-  for (const name of found) {
-    const row = el("div");
-    row.append(el("dt", "", name), rich("dd", "", ACRONYMS[name]));
-    dl.append(row);
-  }
+    dl.replaceChildren();
+    // Leave out this list itself and the links to other pages.
+    names.hidden = onward.hidden = true;
+    const found = acronymsIn(`${viz.name} ${main.innerText}`);
+    names.hidden = onward.hidden = false;
+    for (const name of found) {
+      const row = el("div");
+      row.append(el("dt", "", name), rich("dd", "", ACRONYMS[name]));
+      dl.append(row);
+    }
   };
   listNames();
   addEventListener("levelchange", () => {

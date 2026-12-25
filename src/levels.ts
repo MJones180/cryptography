@@ -114,7 +114,7 @@ export const LEVELS: Record<string, Level> = {
     like: "Think of a blender. Put in the same fruit and you always get the same smoothie, but you can't turn the smoothie back into fruit. SHA-256 blends any file into a short fingerprint in the same way.",
     lock: "You can't un-blend it, and nobody has ever found two inputs with the same fingerprint.",
     steps: [
-      ["Each letter gets its computer number.", "Everything on a computer is already stored as numbers like these, so this works for photos and films too.", "Input is a bit string of length L < 2^64. The hash is defined on bits, though nearly all software works in bytes."],
+      ["Each letter is replaced by the number that computers use for it.", "Everything on a computer is already stored as numbers like these, so this works for photos and films too.", "Input is a bit string of length L < 2^64. The hash is defined on bits, though nearly all software works in bytes."],
       ["Put the message in a box with 64 spaces. Fill the rest with blanks, and note the length at the end.", "The blender only takes full boxes. Writing down the length means two different messages can't end up looking the same.", "Append a 1 bit, then zeros, then L as a 64-bit big-endian integer (Merkle–Damgård strengthening). This is what lets collision resistance of the compression function carry over to the full hash."],
       ["Begin with eight fixed starting numbers. Everybody uses the same ones.", "Starting from the same place is what makes the same input always give the same fingerprint.", "The initial value is the first 32 fractional bits of the square roots of the first eight primes. The 64 round constants come from cube roots of the first 64 primes."],
       ["Most rows move down a place, and two new ones are made by mixing in a piece of the message.", "Each stir is small and simple. The strength comes from doing it many times.", "T1 = h + Σ1(e) + Ch(e, f, g) + K_t + W_t and T2 = Σ0(a) + Maj(a, b, c). The new a is T1 + T2 and the new e is d + T1, all modulo 2^32."],
@@ -306,6 +306,7 @@ export const SIMPLE_PLAYS: Record<string, string> = {
   "Alice's shortcut": "If a spy has to count every jump, how does Alice make so many? She uses a shortcut: each step doubles how far she has gone, so 10 steps already take her past 1,000 jumps.",
   "Watch one change spread": "Each row is one stir of the blender, called a round, from top to bottom. Green dots are places where two almost identical messages now differ.",
   "Forge a signature": "Someone answered two different messages with the same set of envelopes. Choose the messages, and see which others you could now fake.",
+  "Send text over a noisy line": "The same message is sent twice: once as it is, and once with the extra digits that allow repairs. Turn up the noise and compare what arrives.",
   "Send a letter": "Your letter is sent as eight yes-or-no answers, one dial for each. Pointing up means no and pointing down means yes. Turn up the mistakes and see when a hand lands in the wrong half.",
 };
 

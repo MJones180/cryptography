@@ -312,7 +312,7 @@ export const PLAY: Record<string, Play[]> = {
         const chain = el("div", "chain");
         const sum = el("p", "verdict");
         const out = el("div");
-        box.append(chain, sum, out, rich("p", "", "Real private keys have 256 bits. Alice needs fewer than 512 steps. The best known method for a spy takes about 2^128."));
+        box.append(chain, sum, out, rich("p", "", "Real private keys have 256 bits. Alice needs fewer than 512 steps. The best known method for a spy takes about 2^128 steps."));
         const draw = () => {
           const k = pick.valueAsNumber;
           const used: number[] = [];
@@ -655,7 +655,7 @@ export const PLAY: Record<string, Play[]> = {
   codes: [
     {
       title: "Send text over a noisy line",
-      intro: "The same message is sent twice, once bare and once with the 7-bit code. Turn up the noise and compare what arrives.",
+      intro: "The same message is sent twice: once as it is, and once with the 7-bit code. Turn up the noise and compare what arrives.",
       mount(box) {
         const row = form(box);
         const msg = input(row, "Text to send", "Meet me at the station at noon", 40, () => draw());
@@ -693,7 +693,7 @@ export const PLAY: Record<string, Play[]> = {
           out.replaceChildren(got("Without repair", bare), got("With repair", fixed));
         };
         draw();
-        box.append(rich("p", "", "At high noise two bits in a group often flip together, which this small code can't repair."));
+        box.append(rich("p", "", "Letters travel in groups of seven bits, and this small code can repair one flipped bit in each group. At high noise, two or more often flip."));
       },
     },
   ],

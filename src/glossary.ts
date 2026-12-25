@@ -67,7 +67,7 @@ export const TERMS: Record<string, string> = {
   Cipher: "A method for scrambling a message with a key so it can be unscrambled later.",
   Ciphertext: "The scrambled message. The readable original is the plaintext.",
   "Digital signature": "A value only the private key's owner can make, and anyone can check with the public key.",
-  Exponent: "How many times to multiply a number by itself: 2^5 = 2 × 2 × 2 × 2 × 2 = 32.",
+  Exponent: "How many copies of a number to multiply together: 2^5 = 2 × 2 × 2 × 2 × 2 = 32.",
   Factor: "A number that divides another evenly. 7 is a factor of 77.",
   Hash: "A fixed-size fingerprint of some data. It can't be turned back into the data.",
   Hex: "Counting in sixteens with the digits 0–9 and a–f. Two hex digits hold one byte.",
@@ -87,7 +87,16 @@ const FIND = new RegExp(`(?<![\\w-])(${names})(?=s?(?![A-Za-z]))`, "g");
 
 /** The short names appearing in some text, in alphabetical order. */
 export const acronymsIn = (text: string): string[] =>
-  [...new Set([...text.matchAll(FIND)].map((m) => m[1]))].sort((a, b) => a.localeCompare(b));
+  [...new Set([...text.replaceAll("\u2060", "").matchAll(FIND)].map((m) => m[1]))].sort((a, b) => a.localeCompare(b));
+
+/**
+ * Keeps names like AES-128, and short math like (p − 1) or 91 ÷ 3, on one line.
+ * U+2060 (word joiner) is invisible and stops a break after the hyphen.
+ */
+const glue = (text: string) => text
+  .replace(/(?<=^|[A-Z0-9]|\b[a-z])-(?=\w)/g, "-\u2060")
+  .replace(/\([^()\n]{1,18}\)|\|[^|\n]{1,9}\|/g, (m) => (/[=−+×,]/.test(m) ? m.replaceAll(" ", "\u00a0") : m))
+  .replace(/ ÷ /g, "\u00a0÷\u00a0");
 
 const SUPERS = "⁰¹²³⁴⁵⁶⁷⁸⁹ᵃᵇ";
 const PLAIN = "0123456789ab";
@@ -100,7 +109,7 @@ export function fill(node: HTMLElement, text: string): HTMLElement {
   for (const m of text.matchAll(parts)) {
     const [whole, name, power, low, raised] = m;
     if (name && seen.has(name)) continue;
-    node.append(text.slice(from, m.index));
+    node.append(glue(text.slice(from, m.index)));
     const child = document.createElement(name ? "abbr" : low ? "sub" : "sup");
     if (name) {
       seen.add(name);
@@ -110,6 +119,6 @@ export function fill(node: HTMLElement, text: string): HTMLElement {
     node.append(child);
     from = m.index + whole.length;
   }
-  node.append(text.slice(from));
+  node.append(glue(text.slice(from)));
   return node;
 }

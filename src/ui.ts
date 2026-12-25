@@ -279,8 +279,12 @@ export function installTooltip(): void {
     tip.hidden = !target;
     if (!target) return;
     tip.textContent = target.getAttribute("data-tip");
-    tip.style.left = `${Math.min(e.clientX + 14, innerWidth - tip.offsetWidth - 8)}px`;
-    tip.style.top = `${Math.max(e.clientY - tip.offsetHeight - 10, 4)}px`;
+    // Sit centered above the thing itself, so that its neighbors stay visible. Below it if there is no room.
+    const box = target.getBoundingClientRect();
+    const middle = box.left + box.width / 2 - tip.offsetWidth / 2;
+    const above = box.top - tip.offsetHeight - 8;
+    tip.style.left = `${Math.max(8, Math.min(middle, innerWidth - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${above < 4 ? box.bottom + 8 : above}px`;
   };
   document.addEventListener("pointermove", show);
   document.addEventListener("pointerdown", show);

@@ -14,7 +14,7 @@ export const rsa: Viz = {
   full: "Rivest–Shamir–Adleman, after its three inventors",
   group: "Used everywhere",
   job: "Encryption and signatures",
-  quick: "RSA is built on prime factorization. Multiplying two primes takes an instant, but splitting the product back into those primes is practically impossible when they are huge. Anyone can lock a message with the product; only someone who knows the two primes can unlock it.",
+  quick: "RSA is built on prime numbers, such as 7 and 13, which only 1 and themselves divide evenly. Multiplying two primes takes an instant, but splitting the answer back into those primes is practically impossible when they are huge. Anyone can lock a message using the answer, but only someone who knows the two primes can unlock it.",
   facts: {
     used: "Everywhere, mostly for signatures on websites and software. New systems often pick elliptic curves instead.",
     lock: "Prime factorization: given n = p × q, find p and q.",
