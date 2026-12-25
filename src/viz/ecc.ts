@@ -89,9 +89,17 @@ export const ecc: Viz = {
       const X = (x: number) => 18 + (x / 96) * (w - 36);
       const Y = (y: number) => h - 20 - (y / 96) * (h - 40);
       let s = line(0, Y(48.5), w, Y(48.5), "grid");
-      for (const Q of PTS) s += dot(X(Q.x), Y(Q.y), 4, "node", xy(Q));
-      if (trail.length > 1) s += `<path class="stroke secret thin" d="M${trail.map((Q) => `${X(Q.x)} ${Y(Q.y)}`).join("L")}"/>`;
-      s += marks.map(([Q, , role]) => dot(X(Q.x), Y(Q.y), 9, `fill ${role}`)).join("");
+      for (const Q of PTS) s += dot(X(Q.x), Y(Q.y), 5, "node", xy(Q));
+      if (trail.length > 1) {
+        // Older hops fade, so the latest few can be followed.
+        const hops = trail.length - 1;
+        for (let i = 1; i <= hops; i++) {
+          const [from, to] = [trail[i - 1], trail[i]];
+          const age = hops - i;
+          s += `<g opacity="${Math.max(0.12, 1 - age * 0.22).toFixed(2)}">${line(X(from.x), Y(from.y), X(to.x), Y(to.y), "stroke secret trail")}${dot(X(to.x), Y(to.y), 6, "fill secret")}</g>`;
+        }
+      }
+      s += marks.map(([Q, , role]) => dot(X(Q.x), Y(Q.y), 11, `fill ${role}`)).join("");
       return s + marks.map(([Q, name, role]) => tag(X(Q.x), Y(Q.y), name, w, Y(Q.y) < 44 || (role === "result" && Y(Q.y) < h - 44))).join("");
     };
 

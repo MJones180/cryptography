@@ -63,7 +63,7 @@ export const ACRONYMS: Record<string, string> = {
 };
 
 export const TERMS: Record<string, string> = {
-  "Bit and byte": "A bit is a single 0 or 1. A byte is 8 bits, enough for a number from 0 to 255 or one letter.",
+  "Bit and byte": "A bit is a single 0 or 1. A byte is 8 bits, enough for a number from 0 to 255 or one plain English letter.",
   Cipher: "A method for scrambling a message with a key so it can be unscrambled later.",
   Ciphertext: "The scrambled message. The readable original is the plaintext.",
   "Digital signature": "A value only the private key's owner can make, and anyone can check with the public key.",

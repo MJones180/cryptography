@@ -2,10 +2,10 @@
 export const CAPTIONS: Record<string, string[]> = {
   rsa: [
     "Green numbers are primes: nothing but 1 and the number itself divides them. The two orange ones are the secret pair.",
-    "Counting squares is easy when you know the rows and columns.",
+    "The two orange sides are secret and the blue total is public. Counting the dots is easy when you know both sides.",
     "The same dots, rearranged. White dots don't fit. When none are left over, the rows and columns are the two secret primes.",
-    "Green numbers share no factor with n. Crossed-out ones do.",
-    "The blue number is the chosen e. Green numbers would have worked too. Both e and n are published, so anyone can encrypt.",
+    "Crossed-out numbers share a factor with n. The green ones that remain are what φ counts.",
+    "The blue number is the chosen e. Green numbers would have worked too, and crossed-out ones share a factor with φ. Both e and n are published, so anyone can encrypt.",
     "The ring is a clock with φ positions. Start at the blue 0 and keep hopping forward e places. The path winds inward so you can count the laps. The number of hops needed to land on the green 1 is d.",
     "Every dot is a possible message. The blue arrow shows where encryption sends yours. The faint lines show where all the others go.",
     "The orange arrow is the private key at work, taking the ciphertext back to the message.",
@@ -17,7 +17,7 @@ export const CAPTIONS: Record<string, string[]> = {
     "Bob's dot works the same way. The boxes below track who knows what.",
     "A and B have moved into the middle box, so now everyone knows them.",
     "The green dot is the shared key. It never appears in the middle box.",
-    "The spy knows only the heights. Any dot along each line could be the one, and nothing says where to look.",
+    "The spy knows only the heights. Exactly one dot sits on each line, but nothing says how far across it is. With real sizes there are far too many places to check.",
   ],
   "elliptic-curves": [
     "Each point on the white line fits the equation. Fold along the middle and the halves match.",
@@ -26,7 +26,7 @@ export const CAPTIONS: Record<string, string[]> = {
     "The orange line now passes through two points. The open circle is the third crossing, and the green dot is its mirror image.",
     "Each hop repeats the same move, with the line always passing through P.",
     "The same kind of curve, but only whole-number points. It still mirrors top to bottom.",
-    "The orange path is every hop from G to the public key. Only the owner knows how many there were.",
+    "The orange path is the latest few hops from G, with older ones fading out. Only the owner knows how many there were.",
     "Alice and Bob publish the blue dots. Both can reach the green one, and nobody else can.",
     "What the spy sees: a start and an end, with no path between them.",
   ],

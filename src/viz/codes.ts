@@ -21,7 +21,7 @@ export const codes: Viz = {
   more: [
     { title: "How big are the real numbers?", text: "The smallest Classic McEliece setting uses 3,488-bit codewords with 64 errors. Its public key is 261,120 bytes, against 32 for X25519, though each ciphertext is only 96 bytes." },
     { title: "A long track record", text: "Robert McEliece proposed it in 1978. The core idea has held up since then, with only moderate increases in key size." },
-    { title: "The names you'll see", text: "Classic McEliece is the conservative choice. HQC is a newer code-based design with far smaller keys, which NIST selected in 2025 as a backup for ML-KEM." },
+    { title: "The names you'll see", text: "Classic McEliece is the conservative choice, and became an ISO standard in 2026. HQC is a newer code-based design with far smaller keys, which NIST selected in 2025 as a backup for ML-KEM." },
     { title: "This is a teaching code", text: "The 7-bit Hamming code here shows how repair works. It is not secure for encryption. McEliece uses a stronger family called Goppa codes." },
   ],
   mount(ctx) {
@@ -46,6 +46,7 @@ export const codes: Viz = {
       flip(e.target);
     });
 
+    let codesOpen = false;
     const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
       const simple = level() === "simple";
@@ -105,7 +106,11 @@ export const codes: Viz = {
         row("Alice unscrambles", alice.unscrambled, (i) => (i === alice.at ? "secret" : ""));
         row("Alice repairs", alice.repaired, (i) => (i === alice.at ? "result" : ""));
         row("Message", alice.message, () => "result");
-        ctx.stage.replaceChildren(pair, rows);
+        const more = document.createElement("details");
+        more.open = codesOpen;
+        more.addEventListener("toggle", () => (codesOpen = more.open));
+        more.append(el("summary", "", "Show the two codes"), pair);
+        ctx.stage.replaceChildren(rows, more);
       }
       else ctx.stage.innerHTML = svg(w, h, "Three overlapping circles with seven bits", s).replace('role="img"', 'role="group"');
 

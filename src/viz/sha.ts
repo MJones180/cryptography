@@ -25,7 +25,7 @@ export const sha: Viz = {
     quantum: "Holds up with plenty of margin.",
   },
   more: [
-    { title: "Is it encryption?", text: "No. Encryption can be undone with a key. A hash can't be undone at all: a whole film and a single letter both give 32 bytes, so most of the information is gone." },
+    { title: "Is it encryption?", text: "No. Encryption can be undone with a key. A hash has no key and no way back. A whole film is squeezed into the same 32 bytes as a single letter, so almost all of the film is gone." },
     { title: "What it's for", text: "Checking that a file hasn't changed, signing a short fingerprint in place of a long document, and linking blocks in a blockchain." },
     { title: "Don't use it alone for passwords", text: "It is so fast that attackers can try billions of guesses a second. Password storage uses deliberately slow functions such as Argon2 or bcrypt." },
     { title: "Relatives", text: "SHA-512 is a wider version. SHA-3 is a newer, different design kept as an alternative. MD5 and SHA-1 are older and broken: people have made different files with the same hash." },
@@ -58,6 +58,12 @@ export const sha: Viz = {
       before.forEach((v, i) => (s += box(0, i, v, false)));
       after.forEach((v, i) => (s += box(right, i, v, i === 0 || i === 4)));
       ctx.stage.innerHTML = svg(w, y(7) + 22, "Values a to h moving down one place, with new a and e", s);
+    };
+
+    const prints = (...parts: HTMLElement[]) => {
+      const row = sequence(...parts);
+      row.classList.add("prints");
+      return row;
     };
 
     const redraw = ctx.onDraw((w) => {
@@ -116,7 +122,7 @@ export const sha: Viz = {
       if (at === 7) {
         const grid = el("div", "bits");
         ba.forEach((v, i) => grid.append(el("span", v !== bb[i] ? "result" : "")));
-        ctx.stage.replaceChildren(simple ? sequence(print(ha, `“${a.value}”`), print(hb, `“${b.value}”`)) : grid);
+        ctx.stage.replaceChildren(simple ? prints(print(ha, `“${a.value}”`), print(hb, `“${b.value}”`)) : grid);
       }
       if (at === 8) {
         const box = el("div", `bins${simple ? " few" : ""}`);
@@ -127,7 +133,8 @@ export const sha: Viz = {
           const bin = el("div", digit === mine ? "result" : "");
           bin.append(el("b", "", digit));
           if (digit === mine) bin.append(el("strong", "", a.value || "(empty)"));
-          for (const t of WORDS) if (t !== a.value && bucket(sha256(utf8(t))) === digit) bin.append(el("span", "", t));
+          const words = WORDS.filter((t) => t !== a.value && bucket(sha256(utf8(t))) === digit).map((t) => el("span", "", t));
+          bin.append(...(words.length || digit === mine || !simple ? words : [el("em", "", "empty for now")]));
           box.append(bin);
         }
         ctx.stage.replaceChildren(box);
@@ -141,7 +148,7 @@ export const sha: Viz = {
         { title: "Set eight starting values", quick: "They are fixed, public and the same for everyone.", math: [`a = ${word(trace[0][0])}, from the square root of 2`],
           detail: ["Each is 32 bits taken from the square root of one of the first eight primes. Using such ordinary numbers shows that the designers didn't hide a trick in them."] },
         { title: "Run one mixing round", quick: "Shift every value down one place, and mix in 4 bytes of the message to make a new a and e.", math: [`b, c, d take the old a, b, c`, `f, g, h take the old e, f, g`, `new a = ${word(trace[1][0])}`, `new e = ${word(trace[1][4])}`],
-          detail: ["The highlighted values are new; the others only moved. The new values come from rotating bits, adding, and choosing bits from one value depending on another.", "Adding discards anything beyond 32 bits, so information is lost along the way."] },
+          detail: ["The highlighted values are new; the others only moved. The new values come from rotating bits, adding, and choosing bits from one value depending on another.", "Adding keeps only the lowest 32 bits. A single round could still be run backwards by someone who knew the message piece. Step 6 is what closes that door."] },
         { title: "Repeat 64 times", quick: "Press Play. By the end every message bit has influenced every value.", math: [`After round ${r}: a = ${word(trace[r][0])}, e = ${word(trace[r][4])}`],
           detail: ["The first 16 rounds use the block's 16 pieces directly. The other 48 use new pieces blended from earlier ones, so each byte is used many times."] },
         { title: "Add the starting values back", quick: "Add step 3's values to the final ones and join the eight results.", math: [`a: ${word(last[0])} + ${word(trace[0][0])} → ${toHex(ha.slice(0, 4))}`, `${toHex(ha).slice(0, 32)}\n${toHex(ha).slice(32)}`],

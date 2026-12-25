@@ -1,7 +1,9 @@
 import { gcd, modPow, powSteps, sup } from "../crypto/math";
 import { rsaKey } from "../crypto/rsa";
 import { level } from "../level";
-import { cookies, flow, scatter, sides } from "../simple";
+import { scene } from "../scene";
+import { cookies, flow, sides } from "../simple";
+import { glyph } from "../story";
 import { dot, el, line, select, slider, svg, tag, text, type Viz } from "../ui";
 
 const PRIMES = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29];
@@ -41,6 +43,7 @@ export const rsa: Viz = {
     const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 18 }, () => redraw());
 
     const guess = slider(ctx, { label: "Number of rows to try", min: 2, max: 11, value: 3, play: 900 }, () => redraw());
+    const people = slider(ctx, { label: "People sharing", min: 2, max: 6, value: 3, play: 1100 }, () => redraw());
     const hops = slider(ctx, { label: "Hops around the clock", min: 0, max: 43, value: 43, play: 160 }, () => redraw());
 
     const ring = (w: number, dir: "encrypt" | "decrypt") => {
@@ -120,12 +123,12 @@ export const rsa: Viz = {
     };
 
     /** The numbers 1..n in p rows of q, so n is visibly p times q. */
-    const grid = (mark: (v: number) => string, caption: string) => {
+    const grid = (mark: (v: number) => string) => {
       const { q, n } = key();
       const box = el("div", "numbers");
       box.style.gridTemplateColumns = `repeat(${q}, 1fr)`;
       for (let v = 1; v <= n; v++) box.append(el("span", mark(v), String(v)));
-      ctx.stage.replaceChildren(box, el("p", "caption", caption));
+      ctx.stage.replaceChildren(box);
     };
 
     /** Steps shown as objects at the simple level. Steps 3 and 6 use the same picture at both levels. */
@@ -134,10 +137,8 @@ export const rsa: Viz = {
       const [m, c] = [msg.value, modPow(msg.value, e, n)];
       const padlock = `${n} and ${e}`;
       if (ctx.step === 1) {
-        const box = el("div", "shares");
-        box.append(el("h4", "", "6 cookies: not a prime"), cookies(6, 2), cookies(6, 3), el("h4", "", `${p} cookies: a prime`));
-        for (let people = 2; people < Math.min(p, 7); people++) box.append(cookies(p, people));
-        ctx.stage.replaceChildren(box, flow("", [{ art: "shut", value: p, note: "first secret prime", role: "secret" }, { art: "shut", value: q, note: "second secret prime", role: "secret" }]));
+        const share = people.value;
+        ctx.stage.replaceChildren(cookies(6, share, `6 cookies, ${share} people`), cookies(7, share, `7 cookies, ${share} people`));
       } else if (ctx.step === 2) ctx.stage.innerHTML = sides(w, p, q);
       else if (ctx.step === 4) ctx.stage.replaceChildren(
         flow("Alice", [{ art: "shut", value: p, note: "prime", role: "secret" }, { art: "shut", value: q, note: "prime", role: "secret" }], { art: "shut", value: phi, note: "helper number", role: "secret" }),
@@ -146,8 +147,9 @@ export const rsa: Viz = {
         flow("Alice makes one padlock", [{ art: "same", value: n, note: "the total", role: "public" }, { art: "same", value: e, note: "second number", role: "public" }], { art: "open", value: padlock, note: "open padlock", role: "public" }),
         flow("Everyone gets a copy", { art: "open", note: "public key", role: "public" }, [{ art: "person", note: "Bob" }, { art: "person", note: "anyone" }, { art: "spy", note: "even the spy" }]));
       else if (ctx.step === 7) {
-        ctx.stage.innerHTML = scatter(w, n, m, (v) => modPow(v, e, n));
-        ctx.stage.prepend(flow("", { art: "letter", value: m, note: "message", role: "result" }, { art: "shut", value: padlock, note: "Alice's padlock", role: "public" }, { art: "mess", value: c, note: "locked message", role: "public" }));
+        ctx.stage.replaceChildren(scene(
+          [{ art: "person", name: "Bob", says: [`Locks ${m} with Alice's padlock`] }, { art: "person", name: "Alice", says: ["Holds the only key"], badge: { art: "key" } }],
+          [{ text: String(c), art: "shut", role: "public" }], { label: "A spy sees", sees: String(c) }));
       } else if (ctx.step === 8) {
         let wrong = d + 1;
         while (modPow(c, wrong, n) === m && wrong < d + phi) wrong++;
@@ -166,6 +168,8 @@ export const rsa: Viz = {
       msg.show(ctx.step >= 7);
       hops.show(ctx.step === 6);
       guess.show(ctx.step === 3);
+      people.show(ctx.step === 1 && level() === "simple");
+      primes.show(ctx.step !== 1 || level() !== "simple");
       const tries = [2, 3, 5, 7, 11, 13].filter((t) => t <= p);
 
       const drawn = level() === "simple" && plainPicture(w);
@@ -176,14 +180,14 @@ export const rsa: Viz = {
         for (let v = 1; v <= 30; v++) box.append(el("span", v === p || v === q ? "secret" : PRIMES.includes(v) ? "on" : "", String(v)));
         ctx.stage.replaceChildren(box);
       }
-      else if (ctx.step === 2) grid(() => "", `${p} rows of ${q} make ${n} squares. Only the total, ${n}, is made public.`);
+      else if (ctx.step === 2) ctx.stage.innerHTML = sides(w, p, q);
       else if (ctx.step === 3) rectangle(w);
-      else if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"), `Cross out everything divisible by ${p} or ${q}. The ${phi} highlighted numbers remain.`);
+      else if (ctx.step === 4) grid((v) => (gcd(v, n) === 1 ? "on" : "off"));
       else if (ctx.step === 5) {
         const box = el("div", "numbers");
         box.style.gridTemplateColumns = "repeat(6, 1fr)";
         for (let v = 2; v <= Math.min(phi - 1, 31); v++) box.append(el("span", v === e ? "public" : gcd(v, phi) === 1 ? "on" : "off", String(v)));
-        ctx.stage.replaceChildren(box, el("p", "caption", `Cross out everything that shares a factor with ${phi}. Any number left would work, and we take the smallest, ${e}.`));
+        ctx.stage.replaceChildren(box);
       }
       else if (ctx.step === 6) clock(w);
       else if (ctx.step === 7) ring(w, "encrypt");
@@ -191,7 +195,14 @@ export const rsa: Viz = {
       else if (ctx.step === 9) {
         const simply = level() === "simple";
         const box = el("div", "ladder");
-        box.append(el("b"), el("b", "", "Alice"), el("b", "", "Spy"));
+        const head = (art: string, who: string) => {
+          const cell = el("div", "who-is");
+          const disc = el("div", "disc");
+          disc.append(glyph(art));
+          cell.append(disc, el("b", "", who));
+          return cell;
+        };
+        box.append(el("i"), head("person", "Alice"), head("spy", "Spy"));
         for (const [name, alice, spy, role] of simply ? [
           ["padlock", `${n} and ${e}`, `${n} and ${e}`, "public"],
           ["two primes", `${p} and ${q}`, `must split ${n}`, "secret"],

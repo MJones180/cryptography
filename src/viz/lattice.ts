@@ -42,7 +42,7 @@ export const lattice: Viz = {
   },
   more: [
     { title: "How big are the real numbers?", text: "ML-KEM-768 works mod 3,329 with a secret of 768 small numbers, against 4 here. Structured matrices keep the public key down to 1,184 bytes." },
-    { title: "How grids and equations connect", text: "All combinations of the columns of A form a lattice, and b is a spot close to one of its points. Finding the secret means finding that nearest point, as in steps 3 and 4." },
+    { title: "How grids and equations connect", text: "All combinations of the columns of A, together with multiples of 97, form a lattice, and b is a spot close to one of its points. Finding the secret means finding that nearest point, as in steps 3 and 4." },
     { title: "The names you'll see", text: "ML-KEM was called Kyber and agrees on keys. ML-DSA was called Dilithium and makes signatures. NIST published both as standards in August 2024." },
     { title: "Why switch before quantum computers exist?", text: "Traffic recorded today could be decrypted later. Key agreement is therefore moving first, and signatures can follow." },
   ],
@@ -66,10 +66,14 @@ export const lattice: Viz = {
 
     const drawGrid = (w: number, showGood: boolean, showBad: boolean, showTarget: boolean) => {
       const h = Math.min(Math.max(w * 0.8, 340), 480);
-      const u = Math.max(w / 40, 14);
-      const X = (x: number) => w / 2 + x * u;
-      const Y = (y: number) => h / 2 - y * u;
-      if (showTarget) toLattice = (x, y) => [(x - w / 2) / u, (h / 2 - y) / u];
+      // Close up for the first step. After that, far enough out to fit both long arrows.
+      const near = !showBad && !showTarget;
+      const u = near ? Math.max(w / 22, 18) : Math.min(w / 27, h / 16.5);
+      const [ox, oy] = near ? [w / 2, h / 2] : [w * 0.44, h * 0.86];
+      const X = (x: number) => ox + x * u;
+      const Y = (y: number) => oy - y * u;
+      const inside = (p: Vec) => X(p[0]) > 6 && X(p[0]) < w - 6 && Y(p[1]) > 6 && Y(p[1]) < h - 6;
+      if (showTarget) toLattice = (x, y) => [(x - ox) / u, (oy - y) / u];
       const arrow = (from: Vec, to: Vec, cls: string) => line(X(from[0]), Y(from[1]), X(to[0]), Y(to[1]), cls);
       // The region whose targets all round to the same grid point.
       const cell = (b: Basis, c: Vec, cls: string) => {
@@ -83,7 +87,7 @@ export const lattice: Viz = {
       for (let i = -40; i <= 40; i++)
         for (let j = -40; j <= 40; j++) {
           const p = combine(GOOD, i, j);
-          if (Math.abs(p[0]) * u < w / 2 && Math.abs(p[1]) * u < h / 2) s += dot(X(p[0]), Y(p[1]), 3.5, "node", v2(p));
+          if (inside(p)) s += dot(X(p[0]), Y(p[1]), near ? 6 : 4.5, "node", v2(p));
         }
       if (showBad) s += BAD.map((b) => arrow([0, 0], b, "stroke public arrow tip")).join("");
       if (showGood) s += GOOD.map((b) => arrow([0, 0], b, "stroke secret arrow tip")).join("");

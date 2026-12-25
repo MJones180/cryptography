@@ -60,7 +60,7 @@ export const dh: Viz = {
       const across = (x: number, v: number) => line(l, Y(v), X(x), Y(v), "drop public");
       if (at === 6) {
         for (const [v, name] of [[A, "A"], [B, "B"]] as const)
-          s += line(l, Y(v), r, Y(v), "drop public") + tag(r - 60, Y(v), `${name} = ${v}, but which dot?`, w);
+          s += line(l, Y(v), r, Y(v), "drop public") + tag(r - 60, Y(v), `${name} = ${v}, but from where?`, w);
       } else {
         if (at >= 2) s += up(av, A) + across(av, A) + dot(X(av), Y(A), 9, "fill public");
         if (at >= 3) s += up(bv, B) + across(bv, B) + dot(X(bv), Y(B), 9, "fill public");
@@ -75,14 +75,14 @@ export const dh: Viz = {
         const [ma, mb] = [mix([YELLOW, 1], [ca, 1]), mix([YELLOW, 1], [cb, 1])];
         const shared = mix([YELLOW, 1], [ca, 1], [cb, 1]);
         const own = (from: number, who: string, secret: Pot[1], mixed: Pot[1]): Pot[] => at < from ? [] : [
-          [`${who} secret`, secret],
-          ...(at < 4 ? [[`yellow + ${who} secret`, mixed] as Pot] : []),
+          [`${who} secret color`, secret],
+          ...(at < 4 ? [["mixed with yellow", mixed] as Pot] : []),
           ...(at >= 5 ? [["the shared key", shared] as Pot] : []),
         ];
         ctx.stage.replaceChildren(pots(own(2, "her", ca, ma), [
           ["shared yellow", YELLOW],
           ...(at >= 4 ? [["Alice's mix", ma], ["Bob's mix", mb]] as Pot[] : []),
-          ...(at === 6 ? [["spy stirs both: wrong color", mix([ma, 1], [mb, 1])] as Pot] : []),
+          ...(at === 6 ? [["spy's mix: wrong", mix([ma, 1], [mb, 1])] as Pot] : []),
         ], own(3, "his", cb, mb)));
       } else ctx.stage.innerHTML = svg(w, h, `Powers of ${g} modulo ${p}`, s);
       const keeps = (from: number, secret: string, value: string) => [

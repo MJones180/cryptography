@@ -65,24 +65,25 @@ const verdictLine = (): HTMLElement => {
   return p;
 };
 
-/** A search the computer runs live. The bars keep the last few runs, so the growth is easy to see. */
-function race(box: HTMLElement, o: { label: string; min: number; max: number; value: number; go: string; run: (digits: number) => { found: string; note: string; tries: number; time: number } }) {
+/** A search the computer runs live. One bar for each size tried, so the growth is easy to see. */
+function race(box: HTMLElement, o: { label: string; min: number; max: number; value: number; /** Digits between the easier runs shown first. */ gap: number; go: string; run: (digits: number) => { found: string; note: string; tries: number; time: number } }) {
   const row = form(box);
   const size = plainSlider(row, o.label, o.min, o.max, o.value, () => {});
-  const past: { digits: number; tries: number; time: number }[] = [];
+  const past = new Map<number, { tries: number; time: number }>();
   const out = el("div");
   const run = () => {
     const digits = size.valueAsNumber;
     const { found, note, tries, time } = o.run(digits);
-    past.unshift({ digits, tries, time });
-    past.length = Math.min(past.length, 5);
-    const most = Math.max(...past.map((p) => p.tries));
+    past.set(digits, { tries, time });
+    const most = Math.max(...[...past.values()].map((p) => p.tries));
     const big = el("div", "answer");
     big.append(el("b", "", found), el("span", "", note));
-    out.replaceChildren(big, bars(past.map((p) => ({ name: `${p.digits} digits`, amount: `${num(p.tries)} tries, ${ms(p.time)}`, share: p.tries / most }))));
+    out.replaceChildren(big, bars([...past].sort(([x], [y]) => x - y).map(([d, p]) => ({ name: `${d} digits`, amount: `${num(p.tries)} tries, ${ms(p.time)}`, share: p.tries / most }))));
   };
   row.append(button(o.go, run));
   box.append(out);
+  // Two easier runs first, so that the growth shows from the start.
+  for (const d of [o.value - 2 * o.gap, o.value - o.gap]) if (d >= o.min) past.set(d, o.run(d));
   run();
 }
 
@@ -112,6 +113,7 @@ export const PLAY: Record<string, Play[]> = {
             out.append(disc, el("b", "", name), line);
           };
           out.replaceChildren();
+          out.style.setProperty("--n", String(Math.max(letters.length, 4)));
           row("person", "Bob types", "", letters);
           row("spy", "A spy sees", "public", locked);
           row("person", "Alice reads", "result", locked.map((c) => String.fromCharCode(modPow(c, key.d, key.n))));
@@ -158,7 +160,7 @@ export const PLAY: Record<string, Play[]> = {
       intro: "Make a random n and let your computer hunt for its primes by trying every odd number. Each 2 extra digits makes the hunt about 10 times longer.",
       mount(box) {
         race(box, {
-          label: "Digits in n (about)", min: 4, max: 14, value: 8, go: "Make a key and crack it",
+          label: "Digits in n (about)", gap: 2, min: 4, max: 14, value: 8, go: "Make a key and crack it",
           run: (digits) => {
             const [p, q] = [randomPrime(Math.floor(digits / 2)), randomPrime(Math.ceil(digits / 2))];
             const n = p * q;
@@ -271,7 +273,7 @@ export const PLAY: Record<string, Play[]> = {
       intro: "You see p, g and Alice's public value A. Find her secret by trying every possibility in turn.",
       mount(box) {
         race(box, {
-          label: "Digits in p", min: 2, max: 7, value: 4, go: "New secret, then crack it",
+          label: "Digits in p", gap: 1, min: 2, max: 7, value: 4, go: "New secret, then crack it",
           run: (digits) => {
             const p = randomPrime(digits);
             const g = primitiveRoot(p);
@@ -467,7 +469,7 @@ export const PLAY: Record<string, Play[]> = {
     },
     {
       title: "Mine a block",
-      intro: "Bitcoin miners look for a number that, added to their data, gives a hash starting with zeros. Hashes can't be steered, so the only way is to keep guessing.",
+      intro: "Bitcoin miners look for a number that, added to their data, gives a hash starting with zeros. Hashes can't be steered, so the only way is to keep guessing. This is a simplified version: Bitcoin hashes twice and needs far more zeros.",
       mount(box, signal) {
         const row = form(box);
         const data = input(row, "Block data", "Alice pays Bob 5 coins", 40, () => {});

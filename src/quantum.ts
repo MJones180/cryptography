@@ -9,7 +9,7 @@ const FORMAL: [string, string][] = [
   ["Order finding", "Given a coprime to n, find the smallest r with a^r ≡ 1 mod n. Prepare Σ|x⟩|a^x mod n⟩, apply the quantum Fourier transform to the first register, measure, and recover r with continued fractions."],
   ["From order to factors", "If r is even and a^(r/2) is not −1 mod n, then gcd(a^(r/2) ± 1, n) are proper factors. For odd n with at least two distinct prime factors, a random a works with probability at least 1/2."],
   ["Discrete logarithms", "The same method solves the hidden subgroup problem in any finite abelian group. That covers Diffie–Hellman mod p and elliptic curves."],
-  ["Estimated cost", "Gidney (2025) estimates that RSA-2048 needs under a million noisy qubits running for under a week, down from 20 million in a 2019 estimate. Elliptic curve keys are shorter and need fewer logical qubits than RSA of the same classical strength."],
+  ["Estimated cost", "Gidney (2025) estimated that RSA-2048 needs under a million noisy qubits running for under a week, down from 20 million in 2019. Several 2026 preprints go below 100,000, but they assume better hardware or error correction than anyone has shown at that scale. Elliptic curve keys are shorter and need fewer logical qubits than RSA of the same classical strength."],
   ["Grover's algorithm", "Unstructured search over N items takes about (π/4)√N queries, and this is optimal. It parallelizes badly: M machines give only a √M speedup."],
   ["Why lattices resist", "They lead to hidden subgroup problems in non-abelian (dihedral) groups, where no efficient quantum algorithm is known. Quantum sieving improves the attack exponent only slightly."],
 ];
@@ -129,7 +129,7 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
   const key = el("p", "swatches");
   key.append(el("span", "public", "Ordinary computer"), el("span", "result", "Quantum computer"));
   search.append(
-    rich("p", "", "AES and SHA-256 have no hidden pattern to find. The best known quantum attack, Grover's algorithm, only makes guessing faster: it halves the exponent."),
+    rich("p", "", "AES and SHA-256 have no hidden pattern to find. The best known quantum attack, Grover's algorithm, only makes guessing faster: it halves the exponent. The bars show the exponent, so a slightly longer bar already means far more work."),
     key, bars,
     rich("p", "", "2^128 tries is still far out of reach, so AES-256 and SHA-256 are fine. AES-128 looks weaker on paper, but those 2^64 steps have to run one after another on a quantum computer, which makes the attack impractical in reality."),
   );

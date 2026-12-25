@@ -12,8 +12,8 @@ const num = (n: number) => n.toLocaleString("en-US");
 
 /** Strength against key size, before and after a large quantum computer. Returns the card and its draw function. */
 export function strengthChart(): [HTMLElement, () => void] {
-  const card = el("section", "card play-card strength");
-  const controls = el("div", "two-up");
+  const card = el("section", "panel play-card strength");
+  const controls = el("div", "controls");
   const pick = plainSlider(controls, "Strength you want", 0, 2, 0, () => draw(), (v) => `${LEVELS[v]}-bit`);
   const wrap = el("div", "field check");
   const quantum = document.createElement("input");

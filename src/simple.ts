@@ -23,10 +23,10 @@ export function flow(title: string, ...parts: (Tile | Tile[])[]): HTMLElement {
   return box;
 }
 
-/** Cookies shared between people. A prime always leaves some over. */
-export function cookies(count: number, people: number): HTMLElement {
+/** Cookies shared between people, one plate each. A prime always leaves some over. */
+export function cookies(count: number, people: number, title: string): HTMLElement {
   const [each, left] = [Math.floor(count / people), count % people];
-  const row = el("div", "share");
+  const box = el("div", "lane share");
   const plates = el("div", "plates");
   const heap = (n: number, cls: string) => {
     const plate = el("i", cls);
@@ -35,8 +35,8 @@ export function cookies(count: number, people: number): HTMLElement {
   };
   plates.append(...Array.from({ length: people }, () => heap(each, "")));
   if (left) plates.append(heap(left, "left"));
-  row.append(el("b", "", `for ${people} people`), plates, el("span", "", left ? `✗ ${left} left over` : "✓ fair"));
-  return row;
+  box.append(el("h4", "", title), plates, el("p", "", left ? `✗ ${left} left over` : "✓ shared fairly"));
+  return box;
 }
 
 /** p rows of q dots, with the two sides marked secret and the total public. */
@@ -52,32 +52,22 @@ export function sides(w: number, p: number, q: number): string {
   return svg(w, bottom + 58, `${p} rows of ${q} dots, ${p * q} in total`, s);
 }
 
-/** Neighboring messages on top, and the far-apart places they are locked to below. */
-export function scatter(w: number, n: number, m: number, lock: (m: number) => number): string {
-  const X = (v: number) => 14 + (v / (n - 1)) * (w - 28);
-  const first = Math.min(Math.max(m - 2, 0), n - 5);
-  let s = text(14, 22, "messages next to each other…", "mid", "start");
-  for (let i = 0; i < n; i++) s += dot(X(i), 62, 2.5, "node") + dot(X(i), 190, 2.5, "node");
-  for (let i = first; i < first + 5; i++) if (i !== m) s += line(X(i), 62, X(lock(i)), 190, "faint strong") + dot(X(i), 62, 5, "node") + dot(X(lock(i)), 190, 5, "node");
-  s += line(X(m), 62, X(lock(m)), 190, "stroke public") + dot(X(m), 62, 8, "fill result") + dot(X(lock(m)), 190, 8, "fill public");
-  s += text(14, 230, "…are locked to places far apart", "mid", "start");
-  return svg(w, 244, `Message ${m} is locked to ${lock(m)}, and its neighbors land elsewhere`, s);
-}
-
 export type Pot = [label: string, color: Paint];
 
-/** Who holds which paint. */
+/** Who holds which paint. The middle is what everyone can see. */
 export function pots(alice: Pot[], everyone: Pot[], bob: Pot[]): HTMLElement {
-  const box = el("div", "who pots");
-  for (const [name, role, list] of [["Only Alice", "secret", alice], ["Everyone", "public", everyone], ["Only Bob", "secret", bob]] as const) {
-    const col = el("div", role);
-    col.append(el("h4", "", name));
+  const box = el("div", "pots");
+  for (const [name, art, list] of [["Alice", "person", alice], ["Everyone sees", "spy", everyone], ["Bob", "person", bob]] as const) {
+    const col = el("div");
+    const disc = el("div", "disc");
+    disc.append(glyph(art));
+    const shelf = el("div", "shelf");
     for (const [label, c] of list) {
       const pot = el("figure");
       pot.append(glyph(`pot ${hex(c)}`), el("figcaption", "", label));
-      col.append(pot);
+      shelf.append(pot);
     }
-    if (!list.length) col.append(el("p", "", "nothing yet"));
+    col.append(disc, el("h4", "", name), shelf);
     box.append(col);
   }
   return box;

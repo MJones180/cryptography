@@ -6,7 +6,7 @@ import { el, rich, table } from "./ui";
 const OTHERS: [title: string, rows: string[][]][] = [
   ["Encrypting data, like AES", [
     ["ChaCha20-Poly1305", "Very common", "The main alternative to AES. Used in HTTPS, WireGuard and SSH, especially on devices without AES hardware."],
-    ["3DES", "Being retired", "DES run three times. Lingers in old payment systems."],
+    ["3DES", "Retired", "DES run three times. NIST stopped allowing it for encryption after 2023. It lingers in old payment systems."],
     ["DES", "Broken", "The 1977 standard. Its 56-bit key can be found by trying them all."],
     ["RC4", "Broken", "Once common in Wi-Fi and HTTPS, and now banned there."],
     ["Blowfish and Twofish", "Rare", "Respected 1990s designs. AES took their place."],
@@ -18,8 +18,8 @@ const OTHERS: [title: string, rows: string[][]][] = [
     ["ML-DSA (Dilithium)", "Growing", "The lattice signature standard, partner to ML-KEM."],
     ["DSA", "Retired", "An older signature standard, replaced by ECDSA and Ed25519."],
     ["ElGamal", "Rare", "Diffie–Hellman turned into encryption. Mostly seen in older PGP keys."],
-    ["FN-DSA (Falcon)", "New", "A lattice signature with smaller output than ML-DSA, but harder to implement safely."],
-    ["HQC", "New", "Code-based key agreement, chosen in 2025 as a backup for ML-KEM."],
+    ["FN-DSA (Falcon)", "New", "A lattice signature chosen by NIST, with the final standard still pending. It has smaller output than ML-DSA, but is harder to implement safely."],
+    ["HQC", "New", "Code-based key agreement, chosen in 2025 as a backup for ML-KEM. The final standard is still being written."],
     ["NTRU", "Uncommon", "A lattice design from the 1990s. OpenSSH has used a variant, sntrup761."],
     ["SIKE and Rainbow", "Broken", "Two quantum-safe candidates that were broken on ordinary computers in 2022."],
   ]],
@@ -94,7 +94,7 @@ const SIZES: [string, number, number, string][] = [
 ];
 
 function sizeChart(): HTMLElement {
-  const card = el("section", "card sizes");
+  const card = el("section", "panel play-card sizes");
   const TOP = 6;
   const left = (bytes: number) => `${((Math.log10(bytes) - 1) / (TOP - 1)) * 100}%`;
   const legend = el("p", "swatches");
@@ -102,6 +102,11 @@ function sizeChart(): HTMLElement {
   const plot = el("div", "dotplot");
   for (const [name, key, sent, what] of SIZES) {
     const track = el("div", "track");
+    const gap = el("b");
+    const [near, far] = [Math.min(key, sent), Math.max(key, sent)];
+    gap.style.left = left(near);
+    gap.style.width = `calc(${left(far)} - ${left(near)})`;
+    track.append(gap);
     for (const [cls, bytes, label] of [["public", key, "public key"], ["result", sent, what]] as const) {
       const mark = el("i", cls);
       mark.style.left = left(bytes);
