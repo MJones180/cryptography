@@ -12,9 +12,9 @@ export const CAPTIONS: Record<string, string[]> = {
     "Go down each column. Alice knows p and q, so she can fill in every box. The spy is stuck at the second row, and everything below depends on it.",
   ],
   "diffie-hellman": [
-    "Across is the secret number, up is its public result. Look for a pattern in the dots: there isn't one.",
+    "Across is the secret number, up is its public result. After the first few dots there is no obvious pattern.",
     "Follow the orange line up from Alice's secret to her dot, then the blue line across to the value she can share.",
-    "Bob's dot works the same way. The boxes below track who knows what.",
+    "Bob's dot works the same way. The boxes under the chart track who knows what.",
     "A and B have moved into the middle box, so now everyone knows them.",
     "The green dot is the shared key. It never appears in the middle box.",
     "The spy knows only the heights. Exactly one dot sits on each line, but nothing says how far across it is. With real sizes there are far too many places to check.",

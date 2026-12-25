@@ -4,7 +4,7 @@ import { dot, el, line, svg, text, type Role } from "./ui";
 
 /** Step pictures for the simple level: objects instead of notation. */
 
-export interface Tile { art: string; value?: string | number; note: string; role?: Role }
+export interface Tile { /** Left out, the number itself is the picture. */ art?: string; value?: string | number; note: string; role?: Role }
 
 /** Tiles joined by arrows. An array is a group with no arrows inside it. */
 export function flow(title: string, ...parts: (Tile | Tile[])[]): HTMLElement {
@@ -14,8 +14,9 @@ export function flow(title: string, ...parts: (Tile | Tile[])[]): HTMLElement {
   parts.forEach((part, i) => {
     if (i) row.append(glyph("arrow"));
     for (const t of [part].flat()) {
-      const tile = el("div", `tile ${t.role ?? ""}`);
-      tile.append(glyph(t.art), el("b", "", String(t.value ?? "")), el("span", "", t.note));
+      const tile = el("div", `tile ${t.role ?? ""}${t.art ? "" : " bare"}`);
+      if (t.art) tile.append(glyph(t.art));
+      tile.append(el("b", "", String(t.value ?? "")), el("span", "", t.note));
       row.append(tile);
     }
   });

@@ -10,7 +10,7 @@ const G: Point = { x: 0, y: 2 };
 const KEYS = multiples(G, FINITE);
 const ORDER = KEYS.length + 1;
 const f = (x: number) => x ** 3 + REAL.a * x + REAL.b;
-const xy = (Q: MaybePoint, digits = 0) => (Q ? `(${Q.x.toFixed(digits)}, ${Q.y.toFixed(digits)})` : "the zero point");
+const xy = (Q: MaybePoint, digits = 0) => (Q ? `(${Q.x.toFixed(digits)},\u00a0${Q.y.toFixed(digits)})` : "the zero point");
 
 export const ecc: Viz = {
   id: "elliptic-curves",

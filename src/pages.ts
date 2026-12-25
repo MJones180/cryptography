@@ -52,7 +52,7 @@ export function others(main: HTMLElement): void {
 
 const NEEDS: [need: string, use: string, avoid: string, why: string, formal: string][] = [
   ["Store passwords", "Argon2id", "SHA-256 or MD5", "Password hashes should be slow, so that guessing is slow too.", "Argon2id is specified in RFC 9106. Its lower-memory option is 64 MiB, 3 passes and 4 lanes. Use a unique random 16-byte salt per password, store the parameters with the hash, and tune the cost to your hardware."],
-  ["Encrypt files or messages with a shared key", "AES-256-GCM or ChaCha20-Poly1305", "AES in ECB mode", "Both choices also detect tampering. Never reuse a nonce with the same key.", "GCM takes a 96-bit nonce. With random nonces, stay below 2^32 messages per key (NIST SP 800-38D). XChaCha20-Poly1305 has a 192-bit nonce, so random ones are safe. Put headers in the associated data."],
+  ["Encrypt files or messages with a shared key", "AES-256-GCM or ChaCha20-Poly1305", "AES in ECB mode", "Both choices also detect tampering. Each message needs a new one-time number, called a nonce.", "GCM takes a 96-bit nonce. With random nonces, stay below 2^32 messages per key (NIST SP 800-38D). XChaCha20-Poly1305 has a 192-bit nonce, so random ones are safe. Put headers in the associated data."],
   ["Connect to a server safely", "TLS 1.3, through a standard library", "Designing your own protocol", "It already combines key agreement, signatures and encryption correctly.", "TLS 1.3 is RFC 8446. It allows only AEAD ciphers and forward-secret key exchange in full handshakes. Disable TLS 1.0 and 1.1, verify host names, and treat 0-RTT data as replayable."],
   ["Agree on a key with someone", "X25519, plus ML-KEM-768 where available", "Sending the key itself", "Using both keeps you safe if either one is ever broken.", "Feed both shared secrets and the transcript into one KDF, as the X25519MLKEM768 group does. The result is secure if either part is. Neither side is authenticated until you add signatures or a MAC."],
   ["Sign a file or message", "Ed25519", "A plain hash", "Anyone can recompute a hash. Only you can make your signature.", "Ed25519 (RFC 8032) derives its nonce deterministically, which removes ECDSA's nonce-reuse failure. Verifiers differ on edge cases, which matters for consensus systems. For quantum safety, use ML-DSA-65."],
@@ -176,7 +176,7 @@ export function start(main: HTMLElement, signal: AbortSignal): void {
   main.replaceChildren(
     el("h1", "", "How cryptography fits together"),
     rich("p", "lead", "No single algorithm does everything. Each time you open an https:// page, several of them work as a team, in about this order."),
-    levels, handshake(signal), el("h2", "", "The four jobs"), grid, tip,
+    handshake(signal), levels, el("h2", "", "The four jobs"), grid, tip,
   );
 }
 

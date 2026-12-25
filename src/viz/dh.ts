@@ -97,7 +97,7 @@ export const dh: Viz = {
       ));
 
       return [
-        { title: "Agree on two public numbers", quick: "Everyone, including spies, may know these.", math: [`p = ${p} (a prime),  g = ${g} (the starting number)`],
+        { title: "Agree on two public numbers", quick: "Everyone, including spies, may know these.", math: [`p = ${p} (a prime)`, `g = ${g} (the starting number)`],
           detail: [`All results will be remainders after dividing by p, written “mod ${p}”. For example, ${p + 5} mod ${p} = 5.`, `Each dot is one possible secret number (across) and its public result (up). ${g} was chosen because its powers reach every value from 1 to ${p - 1}. Notice how random the dots look: that's the point.`] },
         { title: "Alice picks a secret and mixes it in", quick: "She raises g to her secret power and keeps the remainder.", math: [`a = ${av} (secret)`, `A = ${g}${sup(av)} mod ${p} = ${A}`, ...powSteps(g, av, p)],
           detail: ["Following the picture: start at Alice's secret on the bottom, go up to the dot, then across to read the result.", "Squaring repeatedly makes this quick even when the secret has hundreds of digits."] },

@@ -40,7 +40,7 @@ export function strengthChart(signal: AbortSignal): HTMLElement {
     let s = "";
     for (const v of [0, 64, 128, 192, 256]) s += line(left, Y(v), right, Y(v), v ? "grid" : "axis") + text(left - 10, Y(v) + 5, v, "muted", "end");
     for (const b of small ? [128, 1024, 8192] : [128, 256, 512, 1024, 2048, 4096, 8192, 16384]) s += text(X(b), bottom + 26, num(b), "muted");
-    s += text((left + right) / 2, bottom + 54, small ? "key size in bits, 8 times more at each step" : "key size in bits, doubling at each step", "muted");
+    s += text((left + right) / 2, bottom + 54, small ? "key size in bits, ×8 each step" : "key size in bits, doubling at each step", "muted");
     s += line(left, Y(want), right, Y(want), "want");
     for (const { name, cls, sizes, quantum: q } of SERIES) {
       const pts = sizes.map((b, i): [number, number] => [X(b), Y(after(LEVELS[i], q))]);

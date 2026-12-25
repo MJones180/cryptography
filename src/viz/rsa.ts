@@ -27,9 +27,10 @@ export const rsa: Viz = {
     { title: "Why not use it for everything?", text: "It is slow and only handles short messages. In practice RSA proves identity or protects a small key, and AES encrypts the actual data." },
   ],
   mount(ctx) {
+    // Pairs whose public exponent e differs from both primes, so that no secret number is also a public one.
     const primes = select(ctx, "Secret primes p and q", {
-      "3,11": "3 and 11", "5,11": "5 and 11", "7,11": "7 and 11", "7,13": "7 and 13", "11,13": "11 and 13",
-    }, "7,11", () => {
+      "5,11": "5 and 11", "5,17": "5 and 17", "7,13": "7 and 13", "11,13": "11 and 13",
+    }, "7,13", () => {
       msg.setMax(key().n - 1);
       guess.setMax(key().q);
       hops.setMax(key().d);
@@ -40,11 +41,11 @@ export const rsa: Viz = {
       const [p, q] = primes.value.split(",").map(Number);
       return rsaKey(p, q);
     };
-    const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 76, value: 18 }, () => redraw());
+    const msg = slider(ctx, { label: "Message m (a number)", min: 2, max: 90, value: 18 }, () => redraw());
 
-    const guess = slider(ctx, { label: "Number of rows to try", min: 2, max: 11, value: 3, play: 900 }, () => redraw());
+    const guess = slider(ctx, { label: "Number of rows to try", min: 2, max: 13, value: 3, play: 900 }, () => redraw());
     const people = slider(ctx, { label: "People sharing", min: 2, max: 6, value: 3, play: 1100 }, () => redraw());
-    const hops = slider(ctx, { label: "Hops around the clock", min: 0, max: 43, value: 43, play: 160 }, () => redraw());
+    const hops = slider(ctx, { label: "Hops around the clock", min: 0, max: 29, value: 29, play: 160 }, () => redraw());
 
     const ring = (w: number, dir: "encrypt" | "decrypt") => {
       const { n, e } = key();
@@ -141,10 +142,10 @@ export const rsa: Viz = {
         ctx.stage.replaceChildren(cookies(6, share, `6 cookies, ${share} people`), cookies(7, share, `7 cookies, ${share} people`));
       } else if (ctx.step === 2) ctx.stage.innerHTML = sides(w, p, q);
       else if (ctx.step === 4) ctx.stage.replaceChildren(
-        flow("Alice", [{ art: "shut", value: p, note: "prime", role: "secret" }, { art: "shut", value: q, note: "prime", role: "secret" }], { art: "shut", value: phi, note: "helper number", role: "secret" }),
+        flow("Alice", [{ value: p, note: "prime", role: "secret" }, { value: q, note: "prime", role: "secret" }], { value: phi, note: "helper number", role: "secret" }),
         flow("Spy", { art: "spy", value: n, note: "only the total", role: "public" }, { art: "ask", note: "stuck here" }));
       else if (ctx.step === 5) ctx.stage.replaceChildren(
-        flow("Alice makes one padlock", [{ art: "same", value: n, note: "the total", role: "public" }, { art: "same", value: e, note: "second number", role: "public" }], { art: "open", value: padlock, note: "open padlock", role: "public" }),
+        flow("Alice makes one padlock", [{ value: n, note: "the total", role: "public" }, { value: e, note: "second number", role: "public" }], { art: "open", value: padlock, note: "open padlock", role: "public" }),
         flow("Everyone gets a copy", { art: "open", note: "public key", role: "public" }, [{ art: "person", note: "Bob" }, { art: "person", note: "anyone" }, { art: "spy", note: "even the spy" }]));
       else if (ctx.step === 7) {
         ctx.stage.replaceChildren(scene(

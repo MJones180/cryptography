@@ -152,7 +152,8 @@ function show(viz: Viz, first: number): void {
   const items: { li: HTMLElement; title: HTMLElement; body: HTMLElement; dot: HTMLButtonElement }[] = [];
 
   const run = () => {
-    const steps = draw(stage.clientWidth);
+    // A panel that isn't laid out yet has no width. It's drawn again once it does.
+    const steps = draw(stage.clientWidth || 320);
     if (step > steps.length) {
       step = 1;
       return run();

@@ -35,7 +35,7 @@ describe("real algorithms match Node's crypto", () => {
 
 describe("toy algorithms", () => {
   it("RSA round-trips every message", () => {
-    for (const [p, q] of [[3, 11], [5, 11], [7, 11], [7, 13], [11, 13]]) {
+    for (const [p, q] of [[3, 11], [5, 11], [7, 11], [7, 13], [5, 17], [11, 13]]) {
       const k = rsaKey(p, q);
       for (let m = 0; m < k.n; m++) expect(modPow(modPow(m, k.e, k.n), k.d, k.n)).toBe(m);
     }

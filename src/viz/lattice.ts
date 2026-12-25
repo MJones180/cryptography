@@ -11,7 +11,8 @@ const A = [[14, 83, 5, 61], [72, 9, 44, 30], [21, 56, 90, 3], [67, 38, 12, 79], 
 const S = [23, 7, 58, 91];
 const E = [1, -1, 2, 0, -2, 1];
 const ROWS = [0, 2, 5];
-const v2 = (v: Vec) => `(${v[0]}, ${v[1]})`;
+// Non-breaking spaces keep a point on one line.
+const v2 = (v: Vec) => `(${v[0]},\u00a0${v[1]})`;
 const col = (v: number[]) => v.map((x) => [x]);
 
 function matrix(rows: number[][], name: string, role: Role, picked: number[] = []): HTMLElement {
@@ -116,7 +117,7 @@ export const lattice: Viz = {
         if (guess[i] !== real && !simply) s += text(X(guess[i]), y - 20, guess[i], "mid");
       });
       ctx.stage.innerHTML = svg(w, 370, "Attacker's answers compared with the real secret", s);
-      ctx.stage.append(el("p", "caption", solved ? `✓ They match: without ${simply ? "mistakes" : "errors"} the secret is exposed.` : `✗ Not even close: the small ${simply ? "mistakes" : "errors"} ruined the calculation.`));
+      ctx.stage.append(el("p", "caption", solved ? `✓ They match: without ${simply ? "mistakes" : "errors"} the secret is exposed.` : `✗ Wrong answers: the small ${simply ? "mistakes" : "errors"} ruined the calculation.`));
     };
 
     /** Decryption as a place on a ring of 97: near the top reads as 0, near the bottom as 1. */
@@ -183,7 +184,7 @@ export const lattice: Viz = {
           detail: ["This grid is the lattice. The arrows that generate it are called a basis."] },
         { title: "Describe the same grid badly", quick: "The long blue arrows produce exactly the same dots.", math: [`${v2(BAD[0])} = 3 of the first + 2 of the second`, `${v2(BAD[1])} = 4 of the first + 3 of the second`],
           detail: ["One grid has endlessly many descriptions. Short, nearly square arrows are helpful. Long arrows pointing almost the same way are not, even though they are just as correct.", "Turning a good description into a bad one is easy. Going back is hard in high dimensions."] },
-        { title: "Find the nearest dot with good arrows", quick: "Drag the target. Measure it in arrow steps and round to whole steps.", math: [`Target (${target.map((x) => x.toFixed(1)).join(", ")}) → ${v2(good)}, distance ${dist(good)}`],
+        { title: "Find the nearest dot with good arrows", quick: "Drag the target. Measure it in arrow steps and round to whole steps.", math: [`Target (${target.map((x) => x.toFixed(1)).join(",\u00a0")}) → ${v2(good)}, distance ${dist(good)}`],
           detail: ["The orange patch is every target that rounds to the same dot. It is compact, so the answer is always close by."] },
         { title: "Try again with bad arrows", quick: "The same rounding with the blue arrows can land far away.", math: [`Good arrows: ${v2(good)}, distance ${dist(good)}`, `Bad arrows: ${v2(bad)}, distance ${dist(bad)}`],
           detail: ["The blue patch is a long sliver, so its dot may be nowhere near the target.", "On a flat picture you can spot the nearest dot by eye. In hundreds of dimensions nobody can, and all known methods, including quantum ones, take impractically long. That's the lock."] },
@@ -191,7 +192,7 @@ export const lattice: Viz = {
           detail: ["The rest of the steps are a miniature of how ML-KEM works. “mod 97” means keep the remainder after dividing by 97.", "If we published these exact answers, anyone could solve for the secret with school algebra."] },
         { title: "Add small errors", quick: "Nudge each answer slightly. The table and nudged answers are the public key.", math: [`b = A × s + e`, `Row 1: ${clean[0]} ${e[0] < 0 ? "−" : "+"} ${Math.abs(e[0])} → ${b[0]}`],
           detail: ["The secret list and the errors both stay private. The name for this puzzle is “learning with errors”, or LWE."] },
-        { title: "See why an attacker is stuck", quick: "Solving the equations as usual blows the small errors up into nonsense.", math: [`Attacker gets ${guess.join(", ")}`, `Real secret  ${S.join(", ")}`],
+        { title: "See why an attacker is stuck", quick: "Solving the equations as usual blows the small errors up into nonsense.", math: [`Attacker gets: ${guess.join(", ")}`, `Real secret: ${S.join(", ")}`],
           detail: ["Solving means multiplying and subtracting rows, and each operation enlarges the errors until they cover the full range from 0 to 96.", "Set the error size to 0 to see the attack succeed. This toy is small enough to break by guessing, but real sizes aren't."] },
         { title: "Encrypt one bit", quick: "Add up a random few public rows. To send a 1, also add 48, about half of 97.", math: [`Rows ${ROWS.map((r) => r + 1).join(", ")} added: u = (${u.join(", ")})`, `v = ${ROWS.map((r) => b[r]).join(" + ")} + ${bit.value} × 48 → ${v} (mod 97)`, `Send u and v`],
           detail: ["Bob needs only the public key. His random choice of rows hides the bit, and a different choice gives a different ciphertext each time."] },

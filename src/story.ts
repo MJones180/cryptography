@@ -75,8 +75,8 @@ const STORIES: Record<string, Frame[]> = {
     [["map secret", "arrow", "pin result"], "With the good map, Alice goes straight to the right spot."],
   ],
   "hash-signatures": [
-    [["letter public", "letter public"], "Seal a “yes” and a “no” in two envelopes. Show everyone the outside."],
-    [["opened secret", "letter public"], "To answer, open just one. Only you could have done that."],
+    [["letter secret", "letter secret"], "Seal a “yes” and a “no” in two envelopes. Show everyone the outside."],
+    [["opened public", "letter secret"], "To answer, open just one. Only you could have done that."],
     [["opened", "same", "yes result"], "Anyone can check that it fits the envelope you showed before."],
     [["tree result"], "Each pair works once, so make thousands and link them in a tree."],
   ],

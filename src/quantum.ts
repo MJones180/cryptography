@@ -87,7 +87,7 @@ function timeline(): HTMLElement {
   const years = (v: number) => (v === 1 ? "1 year" : `${v} years`);
   const secret = plainSlider(controls, "Keep secret for", 0, 30, 10, () => draw(), years);
   const move = plainSlider(controls, "Switching takes", 0, 15, 5, () => draw(), years);
-  const arrive = plainSlider(controls, "Arrives in", 1, 40, 12, () => draw(), years);
+  const arrive = plainSlider(controls, "Machine due in", 1, 40, 12, () => draw(), years);
   const bars = el("div", "years");
   const verdict = el("p", "verdict");
   verdict.setAttribute("role", "status");

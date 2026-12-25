@@ -9,7 +9,8 @@ const word = (v: number) => v.toString(16).padStart(8, "0");
 /** Keep to one 64-byte block so every step fits on screen. */
 const bytes = (s: string) => utf8(s).slice(0, 55);
 
-const WORDS = "apple river stone cloud tiger piano lemon chair ocean maple candle rocket winter garden button pencil silver monkey bridge coffee window planet forest violin".split(" ");
+/** Between them, their hashes start with every possible hex digit, so no box is left empty. */
+const WORDS = "apple river stone cloud tiger castle lemon pepper ocean dragon candle rocket galaxy garden carpet pencil silver monkey bridge honey coffee window planet bread impala eagle violin".split(" ");
 
 export const sha: Viz = {
   id: "sha-256",

@@ -198,7 +198,7 @@ sup { font-size: .78em; line-height: 0; font-weight: 600; }
 .flow > svg, .dials > svg { flex: none; width: 34px; }
 .tile { flex: 1; max-width: 184px; display: grid; justify-items: center; gap: 2px; padding: 14px 8px; border-radius: 20px; background: var(--soft); text-align: center; }
 .tile svg { width: 64px; height: 64px; }
-.tile b { font: 700 24px/1.2 var(--display); } .tile b:empty { display: none; }
+.tile b { font: 700 24px/1.2 var(--display); } .tile b:empty { display: none; } .tile.bare { align-content: center; } .tile.bare b { font-size: 44px; color: var(--c); }
 .tile span { font-size: 16px; line-height: 1.25; }
 .share { display: grid; justify-items: center; gap: 14px; text-align: center; } .share h4 { margin: 0; font-size: 20px; } .share p { margin: 0; }
 .plates { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
@@ -359,7 +359,7 @@ svg .trend { stroke: var(--s); stroke-width: 3; } .mark { fill: var(--s); stroke
 .envelopes > b { align-self: center; font: 700 20px var(--display); }
 .envelopes div:not(.mosaic div) { display: grid; justify-items: center; align-content: center; gap: 6px; }
 .envelopes > div { position: relative; padding: 14px 10px; border-radius: 20px; background: var(--soft); } .envelopes > .opened { background: var(--dark-1); }
-.envelopes svg { width: 54px; height: 54px; } .envelopes .mosaic { width: 76px; }
+.envelopes svg { width: 54px; height: 54px; } .envelopes .mosaic { width: 84px; padding: 4px; border-radius: 8px; background: var(--dark-2); }
 .envelopes .mosaic > div { width: 100%; } .envelopes i { position: absolute; top: -8px; right: -8px; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--result); color: var(--dark-2); font: 700 17px var(--display); }
 .spell { display: grid; grid-template-columns: auto auto 1fr; gap: 22px 20px; align-items: center; }
 .spell .disc { width: 72px; height: 72px; margin: 0; } .spell .disc svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -455,9 +455,9 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   #nav svg { width: 34px; height: 34px; padding: 8px; }
   #nav { scrollbar-width: none; } #nav::-webkit-scrollbar { display: none; }
   /* The arrows float over the row, so that showing one doesn't move the links. */
-  .nav-more { flex: none; position: sticky; z-index: 1; display: flex; align-items: center; width: 92px; pointer-events: none; opacity: 0; transition: opacity .2s; }
-  .nav-more.back { left: -12px; margin: 0 -92px 0 0; padding-left: 8px; background: linear-gradient(to right, var(--light-2) 58%, transparent); }
-  .nav-more.on { right: -12px; margin: 0 0 0 -92px; justify-content: flex-end; padding-right: 8px; background: linear-gradient(to left, var(--light-2) 58%, transparent); }
+  .nav-more { flex: none; position: sticky; z-index: 1; display: flex; align-items: center; width: 68px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+  .nav-more.back { left: -12px; margin: 0 -68px 0 0; padding-left: 8px; background: linear-gradient(to right, var(--light-2) 80%, transparent); }
+  .nav-more.on { right: -12px; margin: 0 0 0 -68px; justify-content: flex-end; padding-right: 8px; background: linear-gradient(to left, var(--light-2) 80%, transparent); }
   .nav-more.shown { opacity: 1; }
   .nav-more button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: var(--accent); cursor: pointer; } .shown button { pointer-events: auto; }
   .nav-more button:hover { background: var(--dark-1); }
@@ -471,13 +471,13 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .steps li { padding: 78px 20px 22px; } .steps li::before { left: 20px; top: 20px; }
   .pair { gap: 12px; } .pair.three { grid-template-columns: 1fr 1fr; }
   .pairs { gap: 22px 5px; } .pairs b { font-size: 14px; width: 34px; } .pairs span { font-size: 15px; } .pairs .hidden { font-size: 13px; padding: 8px 0; } .pairs i { font-size: 14px; }
-  .flow { gap: 4px; } .flow > svg { width: 20px; } .tile { padding: 10px 3px; border-radius: 14px; } .tile svg { width: 38px; height: 38px; } .tile b { font-size: 18px; } .tile span { font-size: 14px; }
+  .flow { gap: 4px; } .flow > svg { width: 20px; } .tile { padding: 10px 3px; border-radius: 14px; } .tile svg { width: 38px; height: 38px; } .tile b { font-size: 18px; } .tile.bare b { font-size: 30px; } .tile span { font-size: 14px; }
   .plates { gap: 8px; } .plates i { width: 68px; height: 68px; padding: 8px; gap: 4px; } .plates u { width: 16px; height: 16px; }
   .pots { gap: 4px; } .pots > div { padding: 14px 2px; border-radius: 20px; } .pots .disc { width: 60px; height: 60px; } .pots .disc svg { width: 32px; height: 32px; } .pots h4 { font-size: 15px; } .shelf { gap: 12px 2px; min-height: 104px; } .shelf figure { width: 84px; } .shelf svg { width: 64px; height: 64px; } .pots figcaption { font-size: 14px; }
   .clues { gap: 6px; } .clues > div { grid-template-columns: 1fr; padding: 8px; justify-items: center; } .recipe { width: 60px; } .dial { width: 58px; } .dials { gap: 10px; }
   .equation { gap: 5px; } .equation b { font-size: 17px; }
   .matrix span { min-width: 27px; padding: 8px 2px; border-radius: 6px; font-size: 15px; } .matrix p { font-size: 15px; }
-  .bar { flex-wrap: wrap; gap: 14px; } .dots { order: -1; width: 100%; gap: 5px; } .dots button { width: 32px; height: 32px; font-size: 15px; } .bar .button { flex: 1; min-width: 0; }
+  .bar { flex-wrap: wrap; gap: 14px; } .dots { order: -1; width: 100%; flex-wrap: nowrap; gap: 4px; } .dots button { flex: 0 1 32px; height: auto; aspect-ratio: 1; padding: 0; font-size: 15px; } .bar .button { flex: 1; min-width: 0; }
   .who { gap: 6px; } .who div { padding: 10px 8px; } .who p { font-size: 14px; } .who h4 { font-size: 15px; }
   .ladder { gap: 6px; } .ladder span { font-size: 14px; padding: 10px 4px; } .ladder b { font-size: 15px; } .sum { gap: 5px; } .sum span { font-size: 13px; } .sum b { font-size: 15px; } .bins { gap: 5px; } .bins div { padding: 6px; font-size: 14px; } .code { gap: 2px; } .code span { font-size: 13px; border-radius: 4px; } .bitrows { gap: 4px; } .bitrows span { min-height: 36px; font-size: 15px; } .bitrows b { font-size: 14px; }
   .letters div { min-width: 56px; padding: 10px 6px; border-radius: 14px; } .letters b { font-size: 19px; } .letters span { font-size: 16px; }
@@ -494,7 +494,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .controls.three { grid-template-columns: 1fr; }
   .controls .field { width: 100%; } .play-card .controls .button { width: 100%; } .try > :nth-child(2) { margin-top: 28px; }
   .piece .message { padding: 4px 6px; letter-spacing: 0; font-size: 12px; box-shadow: none; } .mosaic > div { gap: 2px; } .mosaic figcaption { font-size: 14px; } .mosaic span { font-size: 13px; } .mosaic .mark { outline-width: 2px; }
-  .envelopes { gap: 8px; } .envelopes > div { padding: 10px 4px; border-radius: 14px; } .envelopes svg { width: 38px; height: 38px; } .envelopes .mosaic { width: 48px; } .envelopes i { width: 24px; height: 24px; font-size: 14px; }
+  .envelopes { gap: 8px; } .envelopes > div { padding: 10px 4px; border-radius: 14px; } .envelopes svg { width: 38px; height: 38px; } .envelopes .mosaic { width: 52px; padding: 3px; } .envelopes i { width: 24px; height: 24px; font-size: 14px; }
   .spell { grid-template-columns: auto 1fr; gap: 10px 14px; } .spell .disc { width: 48px; height: 48px; } .spell .disc svg { width: 26px; height: 26px; } .spell > div:not(.disc) { grid-column: 1 / -1; gap: 4px; margin-bottom: 14px; } .spell span { padding: 9px 0; border-radius: 10px; font-size: 15px; }
   .answers { grid-template-columns: repeat(4, 1fr); } .arrivals, .bins.few { grid-template-columns: 1fr; } .few div { min-height: 0; padding: 14px; font-size: 16px; } .prints { flex-direction: column; } .prints .mosaic { flex: none; width: 240px; }
   .plot canvas { height: 325px; } .heat { gap: 8px; } .axis-labels { font-size: 14px; }
