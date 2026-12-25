@@ -16,6 +16,7 @@ const GLYPHS: Record<string, string> = {
   swap: "M4 8h15l-4-4M20 16H5l4 4",
   arrow: "M3 12h17M14 6l6 6-6 6",
   same: "M5 9h14M5 15h14",
+  plus: "M12 5v14M5 12h14",
   no: "M6 6l12 12M18 6L6 18",
   yes: "M4 13l5 5L20 6",
   ask: "M8 9a4 4 0 1 1 6 3.5c-1.5.8-2 1.5-2 3M12 20v.1",

@@ -1,6 +1,8 @@
 import { aesTrace } from "../crypto/aes";
 import { toHex, utf8 } from "../crypto/sha256";
-import { el, slider, textInput, type Viz } from "../ui";
+import { level } from "../level";
+import { mosaic, sequence, type Look } from "../simple";
+import { el, showField, slider, textInput, type Viz } from "../ui";
 
 const bytes16 = (s: string) => {
   const out = new Uint8Array(16);
@@ -53,7 +55,9 @@ export const aes: Viz = {
     const redraw = ctx.onDraw(() => {
       const at = ctx.step;
       rounds.show(at === 7 || at === 8);
-      byte.show(at <= 6);
+      const simple = level() === "simple";
+      byte.show(at <= 6 && !simple);
+      [plain, key].forEach((f) => showField(f, at === 1));
       undo.show(at === 9);
       const pick = byte.value - 1;
       const [r, c] = [pick % 4, Math.floor(pick / 4)];
@@ -69,6 +73,26 @@ export const aes: Viz = {
       const differs = t1[n].state.map((b, i) => b !== t2[n].state[i]);
       const cipher = t1[40].state;
 
+      // Tiles run along each row; the state is stored column by column.
+      const place = Array.from({ length: 16 }, (_, t) => (t >> 2) + 4 * (t & 3));
+      const letters = (b: ArrayLike<number>) => place.map((i) => (b[i] > 32 && b[i] < 127 ? String.fromCharCode(b[i]) : ""));
+      const square = (state: ArrayLike<number>, title: string, look: Look = {}) => mosaic(place.map((i) => state[i]), 4, title, look);
+      const text = (state: ArrayLike<number>, title: string, secret = false) => square(state, title, { letters: letters(state), secret });
+      const tiles = (): HTMLElement => {
+        const marked = (test: (i: number) => boolean): Look => ({ mark: (t) => test(place[t]) });
+        const done = undo.value;
+        switch (at) {
+          case 1: return sequence(text(p1, "Your message"), text(k, "The password", true));
+          case 2: return sequence(text(p1, "Message"), "plus", text(k, "Password", true), "arrow", square(first, "Mixed"));
+          case 3: return sequence(square(first, "Before", marked((i) => i === pick)), "arrow", square(sub, "After", marked((i) => i === pick)));
+          case 4: return sequence(square(sub, "Before", marked((i) => i % 4 === r)), "arrow", square(shift, "After", marked((i) => i % 4 === r)));
+          case 5: return sequence(square(shift, "Before", marked((i) => i >> 2 === moved >> 2)), "arrow", square(mix, "After", marked((i) => i >> 2 === moved >> 2)));
+          case 6: return sequence(square(mix, "So far"), "plus", square(t1[5].key!, "Password, new version", { secret: true }), "arrow", square(add, "Mixed again"));
+          case 7: return sequence(text(p1, "Your message"), "arrow", square(t1[n].state, `After round ${rounds.value}`));
+          case 8: return sequence(square(t1[n].state, "Message one"), square(t2[n].state, "Message two"), "arrow", square(input, "What differs", { role: (t) => (differs[place[t]] ? "result" : "same") }));
+          default: return sequence(square(cipher, "Scrambled"), "arrow", done === 11 ? text(input, "Your message") : square(t1[end(10 - done)].state, done ? `${done} rounds undone` : "Nothing undone yet"));
+        }
+      };
       const pair = el("div", "pair");
       const only = (at: number, role: string) => (i: number) => (i === at ? role : "");
       const row = (i: number) => (i % 4 === r ? "result" : "");
@@ -88,7 +112,7 @@ export const aes: Viz = {
       const back = undo.value;
       const undone = back === 11 ? input : t1[end(10 - back)].state;
       if (at === 9) pair.append(grid(cipher, "Ciphertext", () => "public"), grid(undone, back === 11 ? "Message again" : back ? `${back} rounds undone` : "Nothing undone yet", () => (back === 11 ? "result" : "")));
-      ctx.stage.replaceChildren(pair);
+      ctx.stage.replaceChildren(simple ? tiles() : pair);
 
       const col = [0, 1, 2, 3].map((i) => hex(shift[moved - r + ((r + i) % 4)]));
       const inRow = [0, 1, 2, 3].map((i) => r + 4 * i);

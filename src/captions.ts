@@ -48,7 +48,7 @@ export const CAPTIONS: Record<string, string[]> = {
     "Thin lines are values that only move down one place. Green values are new, mixed from the message bytes and all eight old values. The old d and h are used up in the mix.",
     "Green values were made in the latest round. The rest are older ones moving down.",
     "Each row adds two values to give 8 digits of the hash. Read the green column from top to bottom for the whole thing.",
-    "Each square is one bit of the first hash. Green squares are different in the second hash.",
+    "Each square is one of the 256 bits. Green ones differ between the two hashes.",
     "Each box is one possible first digit of a hash, holding the words that produce it. Your input is in the green box. Change it and watch it jump.",
   ],
   lattices: [

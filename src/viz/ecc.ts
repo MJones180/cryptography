@@ -1,5 +1,6 @@
 import { addMod, addReal, curvePoints, multiples, type MaybePoint, type Point } from "../crypto/ecc";
 import { mod, modInv } from "../crypto/math";
+import { level } from "../level";
 import { dot, line, slider, svg, tag, text, whoKnows, type Viz } from "../ui";
 
 const REAL = { a: -2, b: 2 };
@@ -30,6 +31,7 @@ export const ecc: Viz = {
     { title: "What can go wrong", text: "ECDSA needs a fresh random number for every signature. Sony reused one on the PlayStation 3, and that exposed its private signing key. Ed25519 avoids the problem by design." },
   ],
   mount(ctx) {
+    const name = (advanced: string, simple: string) => (level() === "simple" ? simple : advanced);
     let P: Point = { x: -1, y: Math.sqrt(3) };
     const n = slider(ctx, { label: "Number of hops", min: 2, max: 8, value: 4, play: 900 }, () => redraw());
     const k = slider(ctx, { label: "Alice's private key k", min: 2, max: ORDER - 1, value: 13, play: 350 }, () => redraw());
@@ -72,13 +74,13 @@ export const ecc: Viz = {
         const on = (x: number) => Y(P.y + slope * (x - P.x));
         s += line(X(x0), on(x0), X(x1), on(x1), "stroke secret") + line(X(Q.x), Y(-Q.y), X(Q.x), Y(Q.y), "drop result");
         s += dot(X(Q.x), Y(-Q.y), 6, "ring", "The line meets the curve here, before mirroring");
-        if (hops > 2) s += dot(X(prev.x), Y(prev.y), 7, "fill secret") + tag(X(prev.x), Y(prev.y), `${hops - 1}P`, w, prev.y < 0);
+        if (hops > 2) s += dot(X(prev.x), Y(prev.y), 7, "fill secret") + tag(X(prev.x), Y(prev.y), name(`${hops - 1}P`, "before"), w, prev.y < 0);
       }
-      s += dot(X(P.x), Y(P.y), 9, "fill public") + tag(X(P.x), Y(P.y), "P", w);
+      s += dot(X(P.x), Y(P.y), 9, "fill public") + tag(X(P.x), Y(P.y), name("P", "start"), w);
       if (stage === "hop" && Q) {
         const visible = X(Q.x) < w && Math.abs(Y(Q.y) - h / 2) < h / 2;
         s += dot(X(Q.x), Y(Q.y), 9, "fill result");
-        s += visible ? tag(X(Q.x), Y(Q.y), `${hops}P`, w, Q.y < 0) : text(w - 10, 20, `${hops}P is outside this view`, "tag", "end");
+        s += visible ? tag(X(Q.x), Y(Q.y), name(`${hops}P`, "now"), w, Q.y < 0) : text(w - 10, 20, name(`${hops}P is outside this view`, "it landed outside this view"), "tag", "end");
       }
       return s;
     };
@@ -97,27 +99,27 @@ export const ecc: Viz = {
       const at = ctx.step;
       ctx.stage.classList.toggle("draggable", at >= 2 && at <= 5);
       n.show(at === 5);
-      k.show(at >= 7);
+      k.show(at === 7 || at === 8);
       j.show(at === 8);
       const [kv, jv] = [k.value, j.value];
       const [K, J] = [KEYS[kv - 1], KEYS[jv - 1]];
       const S = KEYS[((kv * jv) % ORDER) - 1];
       const viaBob = Array.from({ length: jv }).reduce<MaybePoint>((sum) => addMod(sum, K, FINITE), null);
       const h = Math.min(Math.max(w * 0.85, 340), 520);
-      const start: [Point, string, string] = [G, "G", "public"];
+      const start: [Point, string, string] = [G, name("G", "start"), "public"];
       ctx.stage.innerHTML = svg(w, h, "Elliptic curve point addition", [
         () => drawReal(w, h, 1, "curve"),
         () => drawReal(w, h, 1, "point"),
         () => drawReal(w, h, 2, "hop"),
         () => drawReal(w, h, 3, "hop"),
         () => drawReal(w, h, n.value, "hop"),
-        () => drawFinite(w, h, [start, [KEYS[1], "2G", "result"]]),
-        () => drawFinite(w, h, [start, [K, `${kv}G`, "public"]], KEYS.slice(0, kv)),
-        () => drawFinite(w, h, [start, [K, "Alice", "public"], [J, "Bob", "public"], [S, "shared key", "result"]]),
-        () => drawFinite(w, h, [start, [K, "? × G", "public"]]),
+        () => drawFinite(w, h, [start, [KEYS[1], name("2G", "one jump"), "result"]]),
+        () => drawFinite(w, h, [start, [K, name(`${kv}G`, "Alice stops here"), "public"]], KEYS.slice(0, kv)),
+        () => drawFinite(w, h, [start, [K, "Alice", "public"], [J, "Bob", "public"], [S, name("shared key", "both end here"), "result"]]),
+        () => drawFinite(w, h, [start, [K, name("? × G", "Alice stops here"), "public"]]),
       ][at - 1]());
 
-      if (at >= 7) {
+      if (at >= 7 && level() === "advanced") {
         ctx.stage.append(whoKnows(
           at === 9 ? ["k = ?"] : [`k = ${kv}`, ...(at === 8 ? [`key = ${xy(S)}`] : [])],
           [`G = ${xy(G)}`, `Alice: ${xy(K)}`, ...(at === 8 ? [`Bob: ${xy(J)}`] : [])],

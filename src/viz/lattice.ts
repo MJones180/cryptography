@@ -1,6 +1,6 @@
 import { babai, combine, lwe, lweDecrypt, lweEncrypt, solveMod, type Basis, type Vec } from "../crypto/lattice";
 import { level } from "../level";
-import { clues, dials, flow } from "../simple";
+import { clues, dials } from "../simple";
 import { dot, el, line, select, slider, svg, tag, text, type Role, type Viz } from "../ui";
 
 const GOOD: Basis = [[4, 1], [-1, 3]];
@@ -163,10 +163,9 @@ export const lattice: Viz = {
       if (at === 4) drawGrid(w, true, true, true);
       if (level() === "simple" && [5, 6, 8].includes(at)) {
         if (at < 8) ctx.stage.replaceChildren(
-          flow("", [1, 2, 3, 4].map((i) => ({ art: "shut", note: `secret ${i}`, role: "secret" as const }))),
-          clues(A, at === 5 ? clean : b, clean, Q));
+          clues(A.slice(0, 3), (at === 5 ? clean : b).slice(0, 3), clean.slice(0, 3), Q));
         else ctx.stage.replaceChildren(
-          clues(A, b, b, Q, ROWS),
+          clues(ROWS.map((r) => A[r]), ROWS.map((r) => b[r]), ROWS.map((r) => b[r]), Q, ROWS.map((r) => `Clue ${r + 1}`)),
           dials(["three clues added up", lweEncrypt(A, b, ROWS, 0, Q).v, Q], [+bit.value ? "yes: turn it half way" : "no: leave it alone", v, Q]));
       } else if (at === 5) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "=", matrix(col(clean), "exact answers", "")));
       else if (at === 6) ctx.stage.replaceChildren(equation(matrix(A, "A, public", "public"), "×", matrix(col(S), "s, secret", "secret"), "+", matrix(col(e), "e, errors", "secret"), "=", matrix(col(b), "b, public", "public")));

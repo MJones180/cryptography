@@ -48,6 +48,18 @@ function question(q: Quiz): HTMLElement {
   return card;
 }
 
+/** Short lines of math as they are. Long ones wait behind a button. */
+const working = (lines: string[]): HTMLElement[] => {
+  const long = (t: string) => t.split("\n").length > 2 || lines.length > 3 || t.startsWith("Multiply those whose");
+  const out = paragraphs("math adv", lines.filter((t) => !long(t)));
+  if (lines.some(long)) {
+    const more = el("details", "adv");
+    more.append(el("summary", "", "Show the working"), ...paragraphs("math", lines.filter(long)));
+    out.push(more);
+  }
+  return out;
+};
+
 /** Text for one level only. */
 const plain = (node: HTMLElement) => (node.classList.add("plain"), node);
 const adv = (node: HTMLElement) => (node.classList.add("adv"), node);
@@ -68,37 +80,31 @@ function show(viz: Viz, first: number): void {
     facts.append(card);
   }
 
-  const panel = el("section", "panel");
+  const panel = el("section", "panel walk");
   const stage = el("div", "stage");
   const controls = el("div", "controls");
-  const now = el("div", "now");
+  const now = el("div", "now told");
   now.setAttribute("aria-live", "polite");
   const back = button("button quiet", "Back", () => ctx.goTo(step - 1));
   const next = button("button", "Next step", () => ctx.goTo(step === items.length ? 1 : step + 1));
   const dots = el("div", "dots");
   const bar = el("div", "bar");
   bar.append(back, dots, next);
-  const picture = el("div", "picture");
-  if (!viz.noSecrets) {
-    const key = el("p", "swatches");
-    key.append(el("span", "public", "Public"), el("span", "secret", "Secret"), el("span", "result", "Result"));
-    picture.append(key);
-  }
+  const key = el("p", "swatches");
+  const roles = [["public", "Public"], ["secret", "Secret"], ["result", "Result"]].map(([role, name]) => el("span", role, name));
+  key.append(...roles);
   const seeing = el("p", "seeing");
   const formally = adv(el("p", "formally"));
-  picture.append(stage, seeing, formally);
-  const side = el("div", "side");
   const other = button("swap", "", () => setLevel(level() === "simple" ? "advanced" : "simple", other));
-  side.append(now, other, controls);
-  panel.append(bar, picture, side);
+  panel.append(bar, stage, key, seeing, controls, now, formally, other);
 
   const names = el("section", "card names");
   const list = el("ol", "steps");
   const stop = new AbortController();
   cleanups.push(() => stop.abort());
   const plays = PLAY[viz.id].map((p) => {
-    const card = el("section", `card play-card${p.advanced ? " adv" : ""}`);
-    const box = el("div");
+    const card = el("section", `panel play-card${p.advanced ? " adv" : ""}`);
+    const box = el("div", "try");
     card.append(el("h3", "", p.title), ...(SIMPLE_PLAYS[p.title] ? [plain(rich("p", "", SIMPLE_PLAYS[p.title])), adv(rich("p", "", p.intro))] : [rich("p", "", p.intro)]), box);
     p.mount(box, stop.signal);
     return card;
@@ -150,10 +156,14 @@ function show(viz: Viz, first: number): void {
     }
     if (level() === "simple") steps.forEach((s, i) => (s.title = SIMPLE_TITLES[viz.id]?.[i + 1] ?? s.title));
     const s = steps[step - 1];
-    seeing.replaceChildren(el("b", "", "What you're seeing: "), (level() === "simple" && SIMPLE_CAPTIONS[viz.id]?.[step]) || CAPTIONS[viz.id][step - 1]);
+    seeing.textContent = (level() === "simple" && SIMPLE_CAPTIONS[viz.id]?.[step]) || CAPTIONS[viz.id][step - 1];
+    // Explain only the colors that this picture uses.
+    roles.forEach((r) => (r.hidden = !stage.querySelector(`.${r.className}:not(.head)`)));
+    key.hidden = !!viz.noSecrets || roles.filter((r) => !r.hidden).length < 2;
+    controls.hidden = !controls.querySelector(".field:not([hidden])");
     formally.replaceChildren(el("b", "", "Formally: "), ...rich("span", "", words.steps[step - 1][2]).childNodes);
     other.textContent = level() === "simple" ? "Show the math for this step" : "Explain this step simply";
-    now.replaceChildren(el("p", "count", `Step ${step} of ${steps.length}`), el("h2", "", s.title), plain(rich("p", "", words.steps[step - 1][0])), adv(rich("p", "", s.quick)), ...paragraphs("math adv", s.math));
+    now.replaceChildren(el("p", "count", `Step ${step} of ${steps.length}`), el("h2", "", s.title), plain(rich("p", "", words.steps[step - 1][0])), adv(rich("p", "", s.quick)), ...working(s.math));
     back.disabled = step === 1;
     next.textContent = step === steps.length ? "Start over" : "Next step";
     steps.forEach((st, i) => {

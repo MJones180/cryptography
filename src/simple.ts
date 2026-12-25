@@ -100,18 +100,18 @@ export function dial(value: number, max: number, was = value): string {
 }
 
 /** Clues: how much of each secret number goes in, and where the dial ends up. */
-export function clues(recipes: number[][], values: number[], exact: number[], max: number, picked: number[] = []): HTMLElement {
+export function clues(recipes: number[][], values: number[], exact: number[], max: number, names = recipes.map((_, i) => `Clue ${i + 1}`)): HTMLElement {
   const box = el("div", "clues");
   recipes.forEach((recipe, i) => {
-    const card = el("div", picked.length ? (picked.includes(i) ? "picked" : "unused") : "");
+    const card = el("div");
     const bars = el("div", "recipe");
     bars.append(...recipe.map((v) => {
       const bar = el("i");
-      bar.style.height = `${6 + (v / max) * 34}px`;
+      bar.style.height = `${10 + (v / max) * 62}px`;
       return bar;
     }));
     card.innerHTML = dial(values[i], max, exact[i]);
-    card.prepend(el("b", "", `Clue ${i + 1}`), bars);
+    card.prepend(el("b", "", names[i]), bars);
     box.append(card);
   });
   return box;
@@ -127,5 +127,56 @@ export function dials(...items: [label: string, value: number, max: number][]): 
     fig.append(el("figcaption", "", label));
     box.append(fig);
   });
+  return box;
+}
+
+/** A byte as a shade, so that scrambling can be seen without reading codes. */
+const shade = (v: number, secret: boolean) => {
+  const p = (v / 255) * 100;
+  if (secret) return `color-mix(in srgb, var(--secret) ${25 + p * 0.75}%, var(--bg))`;
+  return p < 50 ? `color-mix(in srgb, var(--primary-1) ${p * 2}%, var(--dark-1))` : `color-mix(in srgb, var(--light-2) ${(p - 50) * 1.7}%, var(--primary-1))`;
+};
+
+export interface Look { letters?: string[]; secret?: boolean; mark?: (i: number) => boolean; role?: (i: number) => string; wide?: boolean }
+
+/** A block of tiles. Each one is a byte: a letter while it can still be read, a shade once it can't. */
+export function mosaic(values: number[], cols: number, title = "", look: Look = {}): HTMLElement {
+  const fig = el("figure", `mosaic${look.wide ? " wide" : ""}`);
+  const box = el("div");
+  box.style.setProperty("--cols", String(cols));
+  values.forEach((v, i) => {
+    const cell = el("span", `${look.role?.(i) ?? ""}${look.mark?.(i) ? " mark" : ""}`, look.letters?.[i] ?? "");
+    if (look.letters) cell.classList.add(look.secret ? "code-letter" : "letter");
+    else if (!look.role) cell.style.background = shade(v, !!look.secret);
+    box.append(cell);
+  });
+  fig.append(box);
+  if (title) fig.append(el("figcaption", "", title));
+  return fig;
+}
+
+/** Pictures in a row. "arrow" and "plus" stand for the signs between them. */
+export function sequence(...parts: (HTMLElement | "arrow" | "plus")[]): HTMLElement {
+  const row = el("div", "sequence");
+  row.append(...parts.map((p) => (typeof p === "string" ? glyph(p) : p)));
+  return row;
+}
+
+export interface Envelope { open: boolean; print?: Uint8Array; ok?: boolean }
+
+/** A yes and a no envelope for every question. Sealed ones are secret; opened ones aren't any more. */
+export function envelopes(rows: [name: string, list: Envelope[]][]): HTMLElement {
+  const box = el("div", "envelopes");
+  box.append(el("span"), ...rows[0][1].map((_, i) => el("b", "", String(i + 1))));
+  for (const [name, list] of rows) {
+    box.append(el("b", "", name));
+    for (const { open, print, ok } of list) {
+      const cell = el("div", open ? "opened" : "");
+      cell.append(glyph(open ? "opened public" : "letter secret"));
+      if (print) cell.append(mosaic([...print.slice(0, 4)], 4));
+      if (ok) cell.append(el("i", "", "✓"));
+      box.append(cell);
+    }
+  }
   return box;
 }

@@ -1,5 +1,8 @@
 import { pad, sha256, toBits, toHex, utf8 } from "../crypto/sha256";
-import { el, line, slider, svg, text, textInput, type Viz } from "../ui";
+import { level } from "../level";
+import { mosaic, sequence, type Look } from "../simple";
+import { glyph } from "../story";
+import { el, line, showField, slider, svg, text, textInput, type Viz } from "../ui";
 
 const REGS = "abcdefgh";
 const word = (v: number) => v.toString(16).padStart(8, "0");
@@ -60,7 +63,9 @@ export const sha: Viz = {
     const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
       rounds.show(at === 5);
-      b.closest<HTMLElement>(".field")!.hidden = at !== 7;
+      const simple = level() === "simple";
+      showField(a, [1, 2, 7, 8].includes(at));
+      showField(b, at === 7);
       const [ma, mb] = [bytes(a.value), bytes(b.value)];
       const block = pad(ma);
       const trace: number[][] = [];
@@ -70,26 +75,39 @@ export const sha: Viz = {
       const r = rounds.value;
       const last = trace[64];
 
+      const char = (v: number) => (v > 32 && v < 127 ? String.fromCharCode(v) : "");
+      const values = (regs: number[], title: string, mark?: Look["mark"]) => mosaic(regs.flatMap((v) => [v >>> 24, (v >>> 16) & 255, (v >>> 8) & 255, v & 255]), 4, title, { mark });
+      const print = (hash: Uint8Array, title: string) => mosaic([...hash], 8, title);
+      const fresh = (t: number) => t >> 2 === 0 || t >> 2 === 4;
       if (at === 1) {
         const box = el("div", "letters");
         ma.forEach((v) => {
           const c = el("div");
-          c.append(el("b", "", v > 32 && v < 127 ? String.fromCharCode(v) : v === 32 ? "space" : "·"), el("span", "", toHex([v])));
+          c.append(el("b", "", v > 32 && v < 127 ? String.fromCharCode(v) : v === 32 ? "space" : "·"), el("span", "", simple ? String(v) : toHex([v])));
           box.append(c);
         });
         ctx.stage.replaceChildren(box);
       }
       if (at === 2) {
-        const box = el("div", "bytes");
-        block.forEach((v, i) => box.append(el("span", i < ma.length ? "public" : i === ma.length ? "result" : i >= 56 ? "length" : "", toHex([v]))));
+        const role = (i: number) => (i < ma.length ? "public" : i === ma.length ? "result" : i >= 56 ? "length" : "blank");
+        const box = simple ? mosaic([...block], 16, "", { role, letters: [...block].map((v, i) => (i < ma.length ? char(v) : "")), wide: true }) : el("div", "bytes");
+        if (!simple) block.forEach((v, i) => box.append(el("span", role(i), toHex([v]))));
         const key = el("p", "caption swatches");
-        key.append(el("span", "public", "message"), el("span", "result", "end marker"), el("span", "", "zeros"), el("span", "length", "length"));
+        key.append(el("span", "public", "message"), el("span", "result", "end marker"), el("span", "", simple ? "blanks" : "zeros"), el("span", "length", "length"));
         ctx.stage.replaceChildren(box, key);
       }
-      if (at === 3) ctx.stage.replaceChildren(registers(trace[0]));
-      if (at === 4) flow(w, trace[0], trace[1], toHex(block.slice(0, 4)));
-      if (at === 5) ctx.stage.replaceChildren(registers(trace[r], r ? trace[r - 1] : undefined));
-      if (at === 6) {
+      if (at === 3) ctx.stage.replaceChildren(simple ? values(trace[0], "Eight starting rows") : registers(trace[0]));
+      if (at === 4 && simple) {
+        const piece = el("div", "piece");
+        piece.append(el("b", "message", block.slice(0, 4).reduce((s, v) => s + (char(v) || "·"), "")), glyph("arrow"));
+        ctx.stage.replaceChildren(sequence(values(trace[0], "Before"), piece, values(trace[1], "After one stir", fresh)));
+      }
+      if (at === 4 && !simple) flow(w, trace[0], trace[1], toHex(block.slice(0, 4)));
+      if (at === 5) ctx.stage.replaceChildren(simple ? values(trace[r], `After ${r} of 64 stirs`, r ? fresh : undefined) : registers(trace[r], r ? trace[r - 1] : undefined));
+      if (at === 6 && simple) {
+        ctx.stage.replaceChildren(sequence(values(last, "After 64 stirs"), "plus", values(trace[0], "Starting rows"), "arrow", mosaic([...ha], 4, "Fingerprint")), el("p", "print", toHex(ha)));
+      }
+      if (at === 6 && !simple) {
         const box = el("div", "sum");
         box.append(...["", "after round 64", "+ start", "= hash"].map((t) => el("b", "", t)));
         [...REGS].forEach((name, i) => box.append(el("b", "", name), el("span", "", word(last[i])), el("span", "", word(trace[0][i])), el("span", "result", toHex(ha.slice(i * 4, i * 4 + 4)))));
@@ -97,17 +115,19 @@ export const sha: Viz = {
       }
       if (at === 7) {
         const grid = el("div", "bits");
-        ba.forEach((v, i) => grid.append(el("span", v !== bb[i] ? "result" : "", String(v))));
-        ctx.stage.replaceChildren(grid);
+        ba.forEach((v, i) => grid.append(el("span", v !== bb[i] ? "result" : "")));
+        ctx.stage.replaceChildren(simple ? sequence(print(ha, `“${a.value}”`), print(hb, `“${b.value}”`)) : grid);
       }
       if (at === 8) {
-        const box = el("div", "bins");
-        const mine = toHex(ha)[0];
-        for (const digit of "0123456789abcdef") {
+        const box = el("div", `bins${simple ? " few" : ""}`);
+        // Simple sorts by the first two bits, which is enough to make the point with four boxes.
+        const bucket = (hash: Uint8Array) => (simple ? `Box ${(hash[0] >> 6) + 1}` : toHex(hash)[0]);
+        const mine = bucket(ha);
+        for (const digit of simple ? ["Box 1", "Box 2", "Box 3", "Box 4"] : "0123456789abcdef") {
           const bin = el("div", digit === mine ? "result" : "");
           bin.append(el("b", "", digit));
           if (digit === mine) bin.append(el("strong", "", a.value || "(empty)"));
-          for (const t of WORDS) if (t !== a.value && toHex(sha256(utf8(t)))[0] === digit) bin.append(el("span", "", t));
+          for (const t of WORDS) if (t !== a.value && bucket(sha256(utf8(t))) === digit) bin.append(el("span", "", t));
           box.append(bin);
         }
         ctx.stage.replaceChildren(box);
@@ -124,7 +144,7 @@ export const sha: Viz = {
           detail: ["The highlighted values are new; the others only moved. The new values come from rotating bits, adding, and choosing bits from one value depending on another.", "Adding discards anything beyond 32 bits, so information is lost along the way."] },
         { title: "Repeat 64 times", quick: "Press Play. By the end every message bit has influenced every value.", math: [`After round ${r}: a = ${word(trace[r][0])}, e = ${word(trace[r][4])}`],
           detail: ["The first 16 rounds use the block's 16 pieces directly. The other 48 use new pieces blended from earlier ones, so each byte is used many times."] },
-        { title: "Add the starting values back", quick: "Add step 3's values to the final ones and join the eight results.", math: [`a: ${word(last[0])} + ${word(trace[0][0])} → ${toHex(ha.slice(0, 4))}`, toHex(ha)],
+        { title: "Add the starting values back", quick: "Add step 3's values to the final ones and join the eight results.", math: [`a: ${word(last[0])} + ${word(trace[0][0])} → ${toHex(ha.slice(0, 4))}`, `${toHex(ha).slice(0, 32)}\n${toHex(ha).slice(32)}`],
           detail: ["Rounds alone could be run backwards. Adding the start back in breaks that, and it is what makes the function one-way.", "With more blocks, this result becomes the starting point for the next one."] },
         { title: "Change one letter", quick: "Highlighted bits differ between the two inputs' hashes. About half always do.", math: [`${changed} of 256 bits differ (${Math.round((changed / 256) * 100)}%)`, `First:  ${toHex(ha).slice(0, 16)}…`, `Second: ${toHex(hb).slice(0, 16)}…`],
           detail: ["Half is what you'd expect from two unrelated random results. So a near miss gives no hint that you're close to the right input."] },

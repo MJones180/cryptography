@@ -1,7 +1,9 @@
 import { lamportPublic, lamportSecrets, lamportSign, lamportVerify } from "../crypto/lamport";
 import { authPath, climb, merkleTree } from "../crypto/merkle";
 import { sha256, toHex, utf8 } from "../crypto/sha256";
-import { checkbox, el, line, select, showField, slider, svg, text, type Viz } from "../ui";
+import { level } from "../level";
+import { envelopes, mosaic } from "../simple";
+import { checkbox, dot, el, line, select, showField, slider, svg, text, type Viz } from "../ui";
 
 const SECRETS = lamportSecrets(4);
 const PUBLIC = lamportPublic(SECRETS);
@@ -32,11 +34,18 @@ export const merkle: Viz = {
   mount(ctx) {
     const options: Record<string, string> = Object.fromEntries(Array.from({ length: 16 }, (_, v) => {
       const s = v.toString(2).padStart(4, "0");
-      return [`m${s}`, s];
+      return [`m${s}`, `${s} (${[...s].map((c) => (+c ? "yes" : "no")).join(", ")})`];
     }));
     const msg = select(ctx, "Message (4 bits)", options, "m1011", () => redraw());
     const pick = slider(ctx, { label: "Key used for this message", min: 1, max: 8, value: 3 }, () => redraw());
     const forged = checkbox(ctx, "Swap in a forged key", false, () => redraw());
+
+    /** The same pairs as envelopes, for the simple level. */
+    const sealed = (bits: number[], show: "secrets" | "public" | "sign" | "verify" | "reuse") =>
+      ctx.stage.replaceChildren(envelopes([1, 0].map((v) => [v ? "yes" : "no", bits.map((bit, i) => {
+        const open = show !== "secrets" && show !== "public" && (bit === v || (show === "reuse" && i === 0));
+        return { open, print: show === "secrets" ? undefined : PUBLIC[i][v], ok: show === "verify" && open };
+      })])));
 
     /** Two rows of boxes per message bit: the secret and its hash, for bit value 0 and 1. */
     const pairs = (bits: number[], show: "secrets" | "public" | "sign" | "verify" | "reuse") => {
@@ -64,6 +73,7 @@ export const merkle: Viz = {
       const Y = (lvl: number) => h - 52 - (lvl * (h - 116)) / 3;
       const on = (l: number, i: number) => showPath && (verify || l === 0) && idx >> l === i;
       const sib = (l: number, i: number) => showPath && l < 3 && (idx >> l) === (i ^ 1);
+      const simple = level() === "simple";
       let s = "";
       TREE.slice(0, 3).forEach((level, l) => level.forEach((_, i) => {
         s += line(X(l, i), Y(l), X(l + 1, i >> 1), Y(l + 1), on(l, i) && verify ? "stroke result" : sib(l, i) && verify ? "stroke public" : "axis");
@@ -71,12 +81,14 @@ export const merkle: Viz = {
       TREE.forEach((level, l) => level.forEach((hash, i) => {
         const [x, y] = [X(l, i), Y(l)];
         const cls = on(l, i) ? "fill result" : sib(l, i) || (!showPath && l === 3) ? "fill public" : "bit";
-        s += `<rect x="${x - bw / 2}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="10" class="${cls}"/>`;
-        s += text(x, y + 5, short(on(l, i) ? up[l] : hash), `mono ${cls === "bit" ? "" : "on"}`);
-        if (!l) s += text(x, y + 40, w < 480 ? i + 1 : `key ${i + 1}`, "muted");
+        if (simple) s += dot(x, y, 17, on(l, i) && l === 3 && short(up[3]) !== short(hash) ? "fill secret" : cls);
+        else s += `<rect x="${x - bw / 2}" y="${y - bh / 2}" width="${bw}" height="${bh}" rx="10" class="${cls}"/>` + text(x, y + 5, short(on(l, i) ? up[l] : hash), `mono ${cls === "bit" ? "" : "on"}`);
+        if (!l) s += text(x, y + 40, w < 480 ? i + 1 : `${simple ? "set" : "key"} ${i + 1}`, "muted");
       }));
       const root = short(TREE[3][0]);
-      s += text(w / 2, 24, !verify ? `public key: ${root}` : short(up[3]) === root ? `✓ matches the public key ${root}` : `✗ the public key is ${root}`, "tag");
+      const ok = short(up[3]) === root;
+      if (simple) s += text(w / 2, 24, !verify ? "the published top" : ok ? "✓ reached the published top" : "✗ ended somewhere else", "tag");
+      else s += text(w / 2, 24, !verify ? `public key: ${root}` : ok ? `✓ matches the public key ${root}` : `✗ the public key is ${root}`, "tag");
       ctx.stage.innerHTML = svg(w, h, "Tree of hashes", s);
     };
 
@@ -98,14 +110,10 @@ export const merkle: Viz = {
         const box = el("div", "oneway");
         box.append(el("b", "", "Input"), el("i"), el("b", "", "Fingerprint"));
         for (const [name, hash] of [["cat", sha256(utf8("cat"))], ["cats", sha256(utf8("cats"))], ["Cat", sha256(utf8("Cat"))], ["a million a's", million]] as const)
-          box.append(el("span", "", name), el("i", "", "→"), el("span", "public", toHex(hash).slice(0, 12) + "…"));
+          box.append(el("span", "", name), el("i", "", "→"), level() === "simple" ? mosaic([...hash.slice(0, 8)], 8) : el("span", "public", toHex(hash).slice(0, 12) + "…"));
         ctx.stage.replaceChildren(box);
       }
-      if (at === 2) pairs(bits, "secrets");
-      if (at === 3) pairs(bits, "public");
-      if (at === 4) pairs(bits, "sign");
-      if (at === 5) pairs(bits, "verify");
-      if (at === 6) pairs(bits, "reuse");
+      if (at >= 2 && at <= 6) (level() === "simple" ? sealed : pairs)(bits, (["secrets", "public", "sign", "verify", "reuse"] as const)[at - 2]);
       if (at >= 7) drawTree(w, at >= 8, idx, up, at === 9);
 
       return [

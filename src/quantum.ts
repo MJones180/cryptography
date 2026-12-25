@@ -19,7 +19,7 @@ function shor(): [HTMLElement, () => void] {
   const panel = el("section", "panel shake");
   const chart = el("div");
   const side = el("div");
-  const controls = el("div", "two-up");
+  const controls = el("div", "controls");
   const bases = () => Array.from({ length: n() }, (_, a) => a).filter((a) => a > 1 && a < n() - 1 && gcd(a, n()) === 1).slice(0, 14);
   const n = () => NUMBERS[nPick.valueAsNumber];
   const nPick = plainSlider(controls, "Number to factor (n)", 0, NUMBERS.length - 1, 5, () => {
@@ -46,7 +46,7 @@ function shor(): [HTMLElement, () => void] {
     chart.innerHTML = svg(w, bottom + 44, `Remainders of ${a} to the power x, divided by ${n()}. They repeat every ${r} steps.`, s);
 
     const found = factorsFromPeriod(a, n(), r);
-    const lines = [`1. Pattern length: r = ${r}`];
+    const lines = [`1. The pattern's length: r = ${r}`];
     if (found === "odd") lines.push(`2. ${r} is odd, so it can't be halved. Unlucky: try another a.`);
     else if (found === "minus one") lines.push(`2. ${a} to the power ${r / 2} leaves ${n() - 1}, which is n − 1. Unlucky: try another a.`);
     else {
@@ -58,23 +58,22 @@ function shor(): [HTMLElement, () => void] {
         `✓ ${n()} = ${f} × ${g}`,
       );
     }
-    side.replaceChildren(...lines.map((t) => rich("p", "math", t)));
+    side.replaceChildren(...lines.map((t) => rich("p", /^[234]\. (Half|Larg)/.test(t) ? "math adv" : "math", t)));
   };
   const seeing = el("p", "seeing");
-  seeing.append(el("b", "", "What you're seeing: "), "Each dot is one power. Green dots are where the remainder returns to 1 and the pattern starts again. The shaded part is one full pattern.");
+  seeing.append("Each dot is one power. Green dots are where the remainder returns to 1 and the pattern starts again. The shaded part is one full pattern.");
   panel.append(
     el("h2", "", "How it breaks RSA"),
     rich("p", "", "Raise a number to higher and higher powers, keeping only the remainder after dividing by n. The results look random but always repeat, and the length of the pattern gives away the factors of n."),
-    controls, chart, side,
-    seeing,
+    controls, chart, seeing, side,
   );
   return [panel, draw];
 }
 
 /** Whether data stays safe: time needed against time available. */
 function timeline(): HTMLElement {
-  const card = el("section", "card play-card");
-  const controls = el("div", "two-up");
+  const card = el("section", "panel play-card");
+  const controls = el("div", "controls");
   const years = (v: number) => (v === 1 ? "1 year" : `${v} years`);
   const secret = plainSlider(controls, "How long your data must stay secret", 0, 30, 10, () => draw(), years);
   const move = plainSlider(controls, "How long switching will take", 0, 15, 5, () => draw(), years);
@@ -117,7 +116,7 @@ function timeline(): HTMLElement {
 
 export function quantum(main: HTMLElement, signal: AbortSignal): void {
   const [panel, draw] = shor();
-  const search = el("section", "card play-card");
+  const search = el("section", "panel play-card");
   const bars = el("div", "bars");
   for (const [name, now, later] of [["AES-128", 128, 64], ["AES-256", 256, 128], ["Finding an input for a SHA-256 hash", 256, 128]] as const) {
     const row = el("div");
@@ -134,7 +133,7 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
     key, bars,
     rich("p", "", "2^128 tries is still far out of reach, so AES-256 and SHA-256 are fine. AES-128 looks weaker on paper, but those 2^64 steps have to run one after another on a quantum computer, which makes the attack impractical in reality."),
   );
-  const fate = el("section", "card play-card");
+  const fate = el("section", "card");
   fate.append(table("", [
     ["RSA", "Broken", "The pattern above reveals the two primes.", "ML-KEM, ML-DSA"],
     ["Diffie–Hellman", "Broken", "A similar pattern reveals the secret exponent.", "ML-KEM"],

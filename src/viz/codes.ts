@@ -1,5 +1,7 @@
 import { mcDecrypt, mcEncrypt, SCRAMBLED, TIDY } from "../crypto/mceliece";
 import { CHECKS, encode, locateError, syndrome } from "../crypto/hamming";
+import { level } from "../level";
+import { scene } from "../scene";
 import { el, select, svg, text, type Viz } from "../ui";
 
 const NAMES = ["d1", "d2", "d3", "d4", "p1", "p2", "p3"];
@@ -46,7 +48,9 @@ export const codes: Viz = {
 
     const redraw = ctx.onDraw((w) => {
       const at = ctx.step;
-      spot.show(at === 7);
+      const simple = level() === "simple";
+      spot.show(at === 7 && !simple);
+      msg.show(at <= 2 || (at === 7 && !simple));
       const sent = encode([...msg.value.slice(1)].map(Number));
       const got = sent.map((b, i) => (errors.has(i) ? b ^ 1 : b));
       const syn = syndrome(got);
@@ -69,7 +73,7 @@ export const codes: Viz = {
         const cls = at >= 5 && i === found ? "fill result" : at >= 3 && at < 6 && errors.has(i) ? "fill secret" : at === 2 && i > 3 ? "fill public" : "bit";
         const live = at >= 3 && at <= 6;
         s += `<g ${live ? `data-bit="${i}" tabindex="0" role="button" aria-label="${NAMES[i]} is ${shown[i]}, flip it"` : ""}><circle cx="${x}" cy="${y}" r="${r}" class="${cls}"/>`;
-        s += text(x, y + 7, shown[i], cls === "bit" ? "digit" : "digit on") + "</g>" + text(x, y + r + 15, NAMES[i], "muted");
+        s += text(x, y + 7, shown[i], cls === "bit" ? "digit" : "digit on") + "</g>" + (simple ? "" : text(x, y + r + 15, NAMES[i], "muted"));
       });
       if (at >= 4) {
         const labels: [number, number, string][] = [[...pos(-30, 5), "middle"], [...pos(30, 5), "middle"], [...pos(0, 97), "middle"]];
@@ -78,7 +82,10 @@ export const codes: Viz = {
       const damage = +spot.value.slice(1);
       const { word, sent: cipher } = mcEncrypt(sent.slice(0, 4), damage);
       const alice = mcDecrypt(cipher);
-      if (at === 7) {
+      if (at === 7 && simple) ctx.stage.replaceChildren(scene(
+        [{ art: "person", name: "Bob", says: ["Damages his message on purpose"] }, { art: "person", name: "Alice", says: ["Knows the pattern, so she can repair it"], badge: { art: "key" } }],
+        [{ text: "m#et @t no?n", art: "torn", role: "public" }], { label: "A spy sees", sees: "damage with no pattern" }));
+      else if (at === 7) {
         const code = (title: string, role: string, rows: number[][]) => {
           const fig = el("figure");
           const cells = el("div", "code");
