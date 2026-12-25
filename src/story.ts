@@ -2,6 +2,8 @@ import { el } from "./ui";
 
 /** Line drawings on a 24 x 24 grid. */
 const GLYPHS: Record<string, string> = {
+  laptop: "M5 5h14v10H5zM2 19h20",
+  globe: "M12 3a9 9 0 1 0 .01 0M3 12h18M12 3c-5 5-5 13 0 18c5-5 5-13 0-18",
   person: "M12 4a3.5 3.5 0 1 0 .01 0M5 21c0-5 3-8 7-8s7 3 7 8",
   spy: "M2 12c3-5 6.5-7 10-7s7 2 10 7c-3 5-6.5 7-10 7s-7-2-10-7zM12 9a3 3 0 1 0 .01 0",
   open: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.5-2M12 15v2.5",

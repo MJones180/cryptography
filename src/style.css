@@ -290,21 +290,29 @@ svg .trend { stroke: var(--s); stroke-width: 2.5; } .mark { fill: var(--s); stro
 
 /* Website connection on the start page */
 .shake { display: block; margin-top: 36px; }
-.lanes { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 20px; align-items: center; }
-.heads { margin-top: 24px; padding-bottom: 14px; border-bottom: 2px solid var(--rule); text-align: center; } .heads h3 { font-size: 20px; }
-.rows { display: grid; gap: 12px; margin-top: 16px; }
-.lanes { transition: opacity .3s; }
-.lanes > p { margin: 0; text-align: center; line-height: 1.35; } .act { padding: 12px 14px; border-radius: 18px; background: var(--soft); }
-.wire { text-align: center; }
-.message { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; max-width: none; margin: 0; padding: 11px 34px; background: var(--public); color: var(--dark-2); font: 700 18px/1.3 var(--display); }
-.message svg { flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.browser .message { clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 50%, calc(100% - 22px) 100%, 0 100%); }
-.site .message { clip-path: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 50%); }
-.both .message { background: var(--result); border-radius: 999px; }
-.spy { margin: 5px 0 0; max-width: none; font-size: 16px; color: var(--muted); }
-.later { opacity: .3; }
-.now-row .act { box-shadow: 0 0 0 2px var(--primary-1); }
-.now-row.browser .message { animation: from-left .6s ease-out; } .now-row.site .message { animation: from-right .6s ease-out; } .now-row.both .message { animation: pop .5s; }
+.shake-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-bottom: 28px; }
+.shake-head .button { flex: none; min-width: 112px; text-align: center; }
+.scene { --beam: var(--primary-1); display: grid; grid-template-columns: 200px 1fr 200px; margin-top: 44px; }
+.scene.keyed { --beam: var(--primary-2); }
+.end { position: relative; text-align: center; }
+.disc { position: relative; display: grid; place-items: center; width: 136px; height: 136px; margin: 0 auto 18px; border-radius: 50%; background: var(--dark-1); }
+.scene svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.disc > svg { width: 64px; height: 64px; }
+.end p { margin-top: 6px; min-height: 2.8em; line-height: 1.4; }
+.badge { position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; border: 4px solid var(--dark-2); background: var(--primary-2); color: var(--dark-2); transform: scale(0); transition: transform .3s; }
+.badge svg { width: 24px; height: 24px; stroke-width: 2.2; } .keyed .badge { transform: none; }
+/* The line runs from disc to disc, with an arrowhead at the receiving end. */
+.wire { position: relative; height: 136px; margin-inline: -22px; display: grid; place-items: center; }
+.wire::before { content: ""; position: absolute; inset: 66px 0 auto; height: 4px; border-radius: 4px; background: var(--beam); }
+.wire::after { content: ""; position: absolute; top: 60px; width: 13px; height: 13px; border: solid var(--beam); border-width: 4px 4px 0 0; }
+.from-browser .wire::after { right: 2px; transform: rotate(45deg); } .from-site .wire::after { left: 2px; transform: rotate(-135deg); } .from-both .wire::after { content: none; }
+.message { z-index: 1; display: flex; align-items: center; gap: 10px; padding: 12px 26px; border-radius: 999px; background: var(--beam); color: var(--dark-2); font: 700 22px/1.3 var(--display); box-shadow: 0 0 0 8px var(--dark-2); }
+.message svg { width: 24px; height: 24px; stroke-width: 2.2; }
+.from-browser .message { animation: from-left .7s ease-out; } .from-site .message { animation: from-right .7s ease-out; } .from-both .message { animation: pop .5s; }
+.spy { grid-column: 1 / -1; justify-self: center; display: flex; align-items: center; gap: 14px; margin-top: 16px; padding: 12px 26px; border: 1px dashed var(--light-1); border-radius: 999px; }
+.spy svg { flex: none; width: 30px; height: 30px; } .spy p { margin: 0; } .spy .noise { font-family: var(--mono); letter-spacing: .06em; }
+.told { max-width: 44em; margin: 36px auto 0; text-align: center; }
+.told h3 { font-size: clamp(26px, 2.6vw, 32px); } .told p { margin-inline: auto; } .told .plain, .told .adv { font-size: 20px; } .told .on-wire { max-width: none; font-size: 17px; text-align: left; }
 .why { max-width: none; min-height: 3.4em; margin-top: 24px; padding-top: 20px; border-top: 2px solid var(--rule); font-size: 19px; }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 12px; }
 
@@ -409,7 +417,11 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .ladder { gap: 6px; } .ladder span { font-size: 14px; padding: 10px 4px; } .ladder b { font-size: 15px; } .sum { gap: 5px; } .sum span { font-size: 13px; } .sum b { font-size: 15px; } .bins { gap: 5px; } .bins div { padding: 6px; font-size: 14px; } .code { gap: 2px; } .code span { font-size: 13px; border-radius: 4px; } .bitrows { gap: 4px; }
   .trio { grid-template-columns: 1fr; } .oneway { gap: 8px; } .oneway span { padding: 10px; font-size: 15px; }
   svg .fit { font-size: 18px; } .need dl div { grid-template-columns: 1fr; gap: 0; }
-  .lanes { grid-template-columns: 1fr 1.5fr 1fr; gap: 8px; } .heads h3 { font-size: 16px; } .act { padding: 8px 6px; font-size: 15px; border-radius: 12px; } .message { padding: 10px 20px; font-size: 15px; } .message svg { width: 17px; } .spy { font-size: 14px; line-height: 1.3; }
+  .shake-head { align-items: flex-start; gap: 12px; margin-bottom: 20px; } .shake-head .button { min-width: 0; padding: 10px 20px; }
+  .scene { grid-template-columns: 108px 1fr 108px; margin-top: 28px; } .disc { width: 84px; height: 84px; margin-bottom: 12px; } .disc > svg { width: 40px; height: 40px; } .badge { width: 38px; height: 38px; } .badge svg { width: 18px; height: 18px; }
+  .end h3 { font-size: 16px; white-space: nowrap; } .end p { min-height: 4.2em; font-size: 15px; } .wire { height: 84px; margin-inline: -6px; } .wire::before { top: 40px; } .wire::after { top: 34px; }
+  .message { gap: 6px; padding: 8px 12px; font-size: 16px; box-shadow: 0 0 0 5px var(--dark-2); } .message svg { width: 18px; height: 18px; }
+  .spy { padding: 10px 18px; border-radius: 24px; } .told { margin-top: 28px; }
   .plot canvas { height: 325px; } .heat { gap: 8px; } .axis-labels { font-size: 14px; }
   .dotplot { grid-template-columns: 1fr; margin-inline: 12px 18px; } .dotplot > div:nth-child(odd) { padding: 10px 0 2px; } .track { height: 34px; } .ticks span { font-size: 13px; }
   .names dl { grid-template-columns: 1fr; } .names .defs div { grid-template-columns: 1fr; gap: 2px; } .level p { margin-left: 0; width: 100%; } .modes { grid-template-columns: 1fr; }
@@ -421,4 +433,5 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   td::before { content: attr(data-label) ": "; font-weight: 500; }
   .others td::before { content: none; }
 }
+@media (max-width: 370px) { .scene { grid-template-columns: 84px 1fr 84px; } .disc { width: 72px; height: 72px; } .wire { height: 72px; margin-inline: -4px; } .wire::before { top: 34px; } .wire::after { top: 28px; } .message { padding: 6px 8px; font-size: 14px; } .message svg { display: none; } .end h3 { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }
