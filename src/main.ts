@@ -298,6 +298,33 @@ for (const [title, cls] of [["Used everywhere", "everywhere"], ["New and growing
   group(title, cls, VIZZES.filter((v) => v.group === title).map((v) => link(v.id, v.name, v.job)));
 group("Reference", "", ["choose", "quantum", "others", "compare", "glossary"].map(page));
 
+// On small screens the menu is one long row. An arrow at each end shows that there is more, and moves along it.
+// Screen readers and keyboards skip the arrows, since every link can be reached directly.
+const more = (["back", "on"] as const).map((way) => {
+  const box = el("div", `nav-more ${way}`);
+  const button = el("button") as HTMLButtonElement;
+  button.tabIndex = -1;
+  button.innerHTML = `<svg viewBox="0 0 24 24"><path d="${way === "on" ? "M9 5l7 7-7 7" : "M15 5l-7 7 7 7"}"/></svg>`;
+  button.addEventListener("click", () => nav.scrollBy({
+    left: (way === "on" ? 0.7 : -0.7) * nav.clientWidth,
+    behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+  }));
+  box.setAttribute("aria-hidden", "true");
+  box.append(button);
+  return box;
+});
+nav.prepend(more[0]);
+nav.append(more[1]);
+const showMore = () => {
+  const rest = nav.scrollWidth - nav.clientWidth - nav.scrollLeft;
+  more[0].classList.toggle("shown", nav.scrollLeft > 8);
+  more[1].classList.toggle("shown", rest > 8);
+};
+nav.addEventListener("scroll", showMore, { passive: true });
+new ResizeObserver(showMore).observe(nav);
+
 installTooltip();
 addEventListener("hashchange", route);
 route();
+showMore();
+document.fonts.ready.then(showMore);
