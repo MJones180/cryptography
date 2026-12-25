@@ -99,7 +99,7 @@ export const sha: Viz = {
         const box = simple ? mosaic([...block], 16, "", { role, letters: [...block].map((v, i) => (i < ma.length ? char(v) : "")), wide: true }) : el("div", "bytes");
         if (!simple) block.forEach((v, i) => box.append(el("span", role(i), toHex([v]))));
         const key = el("p", "caption swatches");
-        key.append(el("span", "public", "message"), el("span", "result", "end marker"), el("span", "", simple ? "blanks" : "zeros"), el("span", "length", "length"));
+        key.append(el("span", "public", "message"), el("span", "result", "end marker"), el("span", "blank", simple ? "blanks" : "zeros"), el("span", "length", "length"));
         ctx.stage.replaceChildren(box, key);
       }
       if (at === 3) ctx.stage.replaceChildren(simple ? values(trace[0], "Eight starting rows") : registers(trace[0]));

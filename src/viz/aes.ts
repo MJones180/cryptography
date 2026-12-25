@@ -18,6 +18,7 @@ export const aes: Viz = {
   full: "Advanced Encryption Standard",
   group: "Used everywhere",
   job: "Encrypting the actual data",
+  ownColors: { advanced: [1, 2, 6] },
   quick: "Both sides share one secret key. AES arranges the message in a 4 × 4 square of bytes and scrambles it with four simple moves, repeated for 10 rounds. With the key, every move can be run in reverse.",
   facts: {
     used: "Everywhere. It encrypts most web traffic, Wi-Fi and disks, and processors have special instructions for it.",

@@ -19,6 +19,7 @@ export const merkle: Viz = {
   full: "SLH-DSA, short for Stateless Hash-Based Digital Signature Algorithm",
   group: "Less common",
   job: "Quantum-safe signatures",
+  ownColors: { simple: [8, 9], advanced: [4, 5, 6, 8, 9] },
   quick: "Publish the hashes of some secret values. To sign, reveal the secrets that match your message; anyone can hash them and check. Each set works only once, so a tree of hashes bundles many sets under one short public key.",
   facts: {
     used: "Uncommon, mainly for signing firmware. The hash tree on its own is everywhere: Bitcoin, Git-like storage and web certificate logs.",

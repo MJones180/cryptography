@@ -110,7 +110,10 @@ function show(viz: Viz, first: number): void {
     return card;
   });
   const quiz = el("div", "more");
-  quiz.append(...QUIZ[viz.id].map(question), adv(question(words.quiz)));
+  quiz.append(...QUIZ[viz.id].map((q) => {
+    const card = question(q);
+    return q.level === "simple" ? plain(card) : q.level === "advanced" ? adv(card) : card;
+  }), adv(question(words.quiz)));
   const formal = adv(el("section", "card names"));
   const defs = el("dl", "defs");
   for (const [label, text] of words.formal) {
@@ -123,7 +126,7 @@ function show(viz: Viz, first: number): void {
   like.append(el("h2", "", "Picture it like this"), el("p", "", words.like), story(viz.id));
   const more = el("div", "more");
   more.append(...viz.more.map((n) => {
-    const card = el("div", "card");
+    const card = el("div", `card${n.advanced ? " adv" : ""}`);
     card.append(el("h3", "", n.title), rich("p", "", n.text));
     return card;
   }));
@@ -159,7 +162,7 @@ function show(viz: Viz, first: number): void {
     seeing.textContent = (level() === "simple" && SIMPLE_CAPTIONS[viz.id]?.[step]) || CAPTIONS[viz.id][step - 1];
     // Explain only the colors that this picture uses.
     roles.forEach((r) => (r.hidden = !stage.querySelector(`.${r.className}:not(.head)`)));
-    key.hidden = !!viz.noSecrets || roles.filter((r) => !r.hidden).length < 2;
+    key.hidden = !!viz.noSecrets || !!viz.ownColors?.[level()]?.includes(step) || roles.filter((r) => !r.hidden).length < 2;
     controls.hidden = !controls.querySelector(".field:not([hidden])");
     formally.replaceChildren(el("b", "", "Formally: "), ...rich("span", "", words.steps[step - 1][2]).childNodes);
     other.textContent = level() === "simple" ? "Show the math for this step" : "Explain this step simply";

@@ -89,7 +89,7 @@ export const LEVELS: Record<string, Level> = {
     like: "Think of a very thorough card shuffle that follows an exact recipe set by a secret password. Anyone with the password can run the recipe backwards and restore the deck. Without it, the cards look random.",
     lock: "Nobody has found a shortcut. You'd have to guess the key, and there are more possible keys than you could ever try.",
     steps: [
-      ["Put the message into a small square, one character per box. The password gets a square of its own.", "Computers store each character as a short code. That's what you see in the boxes.", "The 16-byte state fills column by column. Each byte is an element of GF(2^8), with arithmetic modulo x^8 + x^4 + x^3 + x + 1."],
+      ["Put the message into a small square, one character per box. The password gets a square of its own.", "Computers store each character as a number, so the next steps can mix and swap them.", "The 16-byte state fills column by column. Each byte is an element of GF(2^8), with arithmetic modulo x^8 + x^4 + x^3 + x + 1."],
       ["Blend the password square into the message square, box by box.", "This is where the secret gets in. Everything else in the recipe is public.", "AddRoundKey is XOR with round key 0. This initial whitening matters: without it, the first SubBytes and ShiftRows could be undone by anyone."],
       ["Swap each box for a different one, using a fixed lookup list.", "It's like a code book: every symbol always becomes the same other symbol. The list is chosen so that the result follows no simple rule.", "The S-box is inversion in GF(2^8) followed by an affine map. It is the only nonlinear step. Its maximum differential probability is 2^(−6)."],
       ["Slide the rows sideways by different amounts.", "This moves neighbors apart, so that the next step mixes boxes that weren't together before.", "ShiftRows sends the four bytes of each column to four different columns. Together with MixColumns it gives full diffusion after two rounds."],
@@ -143,9 +143,9 @@ export const LEVELS: Record<string, Level> = {
       ["Try the same with the bad map and you can end up far away.", "On this flat picture you could just look. With hundreds of directions, nobody can.", "This is the closest vector problem (CVP), NP-hard in general. Reducing the basis with LLL takes polynomial time but leaves an approximation factor exponential in the dimension. BKZ trades time for quality."],
       ["The same idea can be written as a list of clues about four secret numbers. Each clue blends the four in different amounts, and a dial shows the result.", "If the dials were exact, enough clues would give the secret away. Working it out would be school homework. So one more trick is needed.", "b = As mod q defines a q-ary lattice. Without noise, Gaussian elimination recovers s in O(n^3) operations."],
       ["Nudge each dial by a tiny amount, on purpose.", "Every clue is now slightly wrong, like a witness who is always off by a minute or two.", "LWE: given (A, b = As + e mod q) with small e, find s. The decision version asks to tell b from uniform. Regev (2005) reduced worst-case lattice problems to it, using a quantum reduction."],
-      ["Try to work out the secret from the wrong clues and the mistakes snowball.", "The attacker's answers land nowhere near the real ones. Set the errors to zero and watch the attack work.", "Elimination multiplies rows by coefficients of size up to q, so the noise becomes uniform. Real attacks embed LWE as a unique-SVP instance and run BKZ, costing about 2^(0.292β) for block size β, or about 2^(0.256β) with the best quantum sieving."],
+      ["Try to work out the secret from the wrong clues and the mistakes snowball.", "The attacker's answers land nowhere near the real ones. Set the mistakes to zero and watch the attack work.", "Elimination multiplies rows by coefficients of size up to q, so the noise becomes uniform. Real attacks embed LWE as a unique-SVP instance and run BKZ, costing about 2^(0.292β) for block size β, or about 2^(0.256β) with the best quantum sieving."],
       ["Bob adds up a few of the clues, chosen at random. To say yes, he turns the final dial half way around. To say no, he leaves it.", "Nobody can tell which clues he picked, so the total looks random.", "Regev encryption: for random r in {0, 1}^m, u = A^T·r and v = b^T·r + ⌊q/2⌋μ. The leftover hash lemma, or a second use of LWE, makes (u, v) look uniform."],
-      ["Alice removes the secret part. What's left is near the top or near the bottom of the ring, which gives the yes or no.", "The small errors nudge it slightly, but not enough to cross to the wrong side.", "v − u·s = e·r + ⌊q/2⌋μ, which is correct whenever |e·r| < q/4. Real parameters make failure so rare that it can't be used to attack the key."],
+      ["Alice removes the secret part. What's left is near the top or near the bottom of the ring, which gives the yes or no.", "The small mistakes nudge it slightly, but not enough to cross to the wrong side.", "v − u·s = e·r + ⌊q/2⌋μ, which is correct whenever |e·r| < q/4. Real parameters make failure so rare that it can't be used to attack the key."],
     ],
     formal: [
       ["Scheme", "ML-KEM is Module-LWE encryption turned into an IND-CCA2 key encapsulation mechanism with a Fujisaki–Okamoto transform."],
@@ -227,6 +227,7 @@ export const SIMPLE_CAPTIONS: Record<string, Record<number, string>> = {
     6: "The spy stirs together everything in the middle and gets the wrong color, because there's too much yellow in it.",
   },
   lattices: {
+    4: "The blue dot is what the long arrows choose. Compare how far each is from the target. Any target inside a shaded shape gets the dot at its center.",
     5: "Three of the clues. The blue bars show how much of each secret number goes into a clue. The hand on the dial is the answer.",
     6: "The dashed line is where the hand should point. The orange sliver is the mistake added on purpose. Make the mistakes bigger to widen it.",
     7: "One line for each secret number. Orange is where it really is and green is what the attacker works out. Set the mistakes to 0 and they land on top of each other.",
@@ -257,8 +258,8 @@ export const SIMPLE_CAPTIONS: Record<string, Record<number, string>> = {
   "sha-256": {
     1: "Each letter has a fixed number that every computer agrees on.",
     2: "Blue is your message, green marks where it ends, and the white boxes hold its length. The rest is blank.",
-    3: "Eight rows of tiles. These are the same for everyone, every time.",
-    4: "Each row moves down one place. The two outlined rows are new, made by mixing in a piece of your message.",
+    3: "One row of tiles for each starting number. They are the same for everyone, every time.",
+    4: "Each row moves down one place. The two outlined rows are new. The blue label is the piece of your message that was mixed in to make them.",
     5: "Press Play and watch the tiles change. The outlined rows are the newest.",
     6: "The finished tiles are the fingerprint. Below it is the same thing written the way computers show it.",
     7: "Two almost identical messages, and two fingerprints with nothing in common. Try your own.",
@@ -304,6 +305,7 @@ export const SIMPLE_PLAYS: Record<string, string> = {
   "Be the spy": "Your computer plays the spy and tries every possible secret, one by one. Make the numbers longer and see how much more work it takes.",
   "Alice's shortcut": "If a spy has to count every jump, how does Alice make so many? She uses a shortcut: each step doubles how far she has gone, so 10 steps already take her past 1,000 jumps.",
   "Watch one change spread": "Each row is one stir of the blender, from top to bottom. Green dots are places where two almost identical messages now differ.",
+  "Forge a signature": "Someone answered two different messages with the same set of envelopes. Choose the messages, and see which others you could now fake.",
   "Send a letter": "Your letter is sent as eight yes-or-no answers, one dial for each. Pointing up means no and pointing down means yes. Turn up the mistakes and see when a hand lands in the wrong half.",
 };
 
@@ -321,7 +323,7 @@ export const SIMPLE_LABELS: Record<string, string> = {
   "Rounds completed": "Rounds finished",
   "Message (up to 16 bytes)": "Your message",
   "Key (up to 16 bytes)": "Password",
-  "Number of hops": "Stop number (the start is 1)",
+  "Multiple of P": "Stop number (the start is 1)",
   "Alice's private key k": "Alice's secret number",
   "Bob's private key": "Bob's secret number",
   "Secret bit to send": "Secret answer to send",

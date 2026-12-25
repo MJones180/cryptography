@@ -1,7 +1,7 @@
 import { gcd, modPow } from "./crypto/math";
 import { factorsFromPeriod, period } from "./crypto/shor";
 import { level } from "./level";
-import { dot, el, line, plainSlider, rich, svg, table, text } from "./ui";
+import { dot, drawToFit, el, line, plainSlider, rich, svg, table, text } from "./ui";
 
 const NUMBERS = [15, 21, 33, 35, 55, 77];
 const STEPS = 63;
@@ -15,8 +15,8 @@ const FORMAL: [string, string][] = [
   ["Why lattices resist", "They lead to hidden subgroup problems in non-abelian (dihedral) groups, where no efficient quantum algorithm is known. Quantum sieving improves the attack exponent only slightly."],
 ];
 
-/** Shor's algorithm: find the repeat, then do ordinary arithmetic. Returns the panel and its draw function. */
-function shor(): [HTMLElement, () => void] {
+/** Shor's algorithm: find the repeat, then do ordinary arithmetic. */
+function shor(signal: AbortSignal): HTMLElement {
   const panel = el("section", "panel shake");
   const chart = el("div");
   const side = el("div");
@@ -34,6 +34,7 @@ function shor(): [HTMLElement, () => void] {
     const a = bases()[aPick.valueAsNumber];
     const r = period(a, n());
     const w = chart.clientWidth;
+    if (!w) return;
     const [left, right, top, bottom] = [36, w - 10, 56, 290];
     const X = (x: number) => left + (x / STEPS) * (right - left);
     const Y = (v: number) => bottom - (v / n()) * (bottom - top);
@@ -74,7 +75,9 @@ function shor(): [HTMLElement, () => void] {
     rich("p", "adv", "Raise a to higher and higher powers, keeping only the remainder after dividing by n. The results look random but always repeat, and the length of the pattern gives away the factors of n."),
     controls, chart, seeing, side,
   );
-  return [panel, draw];
+  drawToFit(chart, draw, signal);
+  addEventListener("levelchange", draw, { signal });
+  return panel;
 }
 
 /** Whether data stays safe: time needed against time available. */
@@ -82,9 +85,9 @@ function timeline(): HTMLElement {
   const card = el("section", "panel play-card");
   const controls = el("div", "controls three");
   const years = (v: number) => (v === 1 ? "1 year" : `${v} years`);
-  const secret = plainSlider(controls, "Keep data secret for", 0, 30, 10, () => draw(), years);
+  const secret = plainSlider(controls, "Keep secret for", 0, 30, 10, () => draw(), years);
   const move = plainSlider(controls, "Switching takes", 0, 15, 5, () => draw(), years);
-  const arrive = plainSlider(controls, "Machine arrives in", 1, 40, 12, () => draw(), years);
+  const arrive = plainSlider(controls, "Arrives in", 1, 40, 12, () => draw(), years);
   const bars = el("div", "years");
   const verdict = el("p", "verdict");
   verdict.setAttribute("role", "status");
@@ -123,7 +126,7 @@ function timeline(): HTMLElement {
 }
 
 export function quantum(main: HTMLElement, signal: AbortSignal): void {
-  const [panel, draw] = shor();
+  const panel = shor(signal);
   const search = el("section", "panel play-card");
   const bars = el("div", "bars");
   for (const [name, now, later] of [["AES-128", 128, 64], ["AES-256", 256, 128], ["Finding an input for a SHA-256 hash", 256, 128]] as const) {
@@ -145,8 +148,8 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
   const fate = el("section", "card");
   fate.append(table("", [
     ["RSA", "Broken", "The pattern above reveals the two primes.", "ML-KEM, ML-DSA"],
-    ["Diffie–Hellman", "Broken", "A similar pattern reveals the secret exponent.", "ML-KEM"],
-    ["Elliptic curves", "Broken", "A similar pattern reveals the number of hops.", "ML-KEM, ML-DSA"],
+    ["Diffie–Hellman", "Broken", "A similar pattern reveals the secret number.", "ML-KEM"],
+    ["Elliptic curves", "Broken", "A similar pattern reveals the number of jumps.", "ML-KEM, ML-DSA"],
     ["AES", "Holds up", "Only faster guessing.", "AES-256 for extra margin"],
     ["SHA-256", "Holds up", "Only faster guessing.", "No change needed"],
     ["Lattices", "Believed safe", "No useful pattern has been found.", "Already the replacement"],
@@ -172,7 +175,4 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
     el("h2", "", "What happens to each one"), fate,
     el("h2", "", "Timing"), timeline(), formal,
   );
-  draw();
-  addEventListener("resize", draw, { signal });
-  addEventListener("levelchange", draw, { signal });
 }

@@ -36,10 +36,12 @@ export interface Viz {
   job: string;
   /** Hides the public / secret / result key when the picture has no secrets. */
   noSecrets?: boolean;
+  /** Steps where the colors mean something else, which the caption explains instead. */
+  ownColors?: { simple?: number[]; advanced?: number[] };
   /** The quick explanation. */
   quick: string;
   facts: { used: string; lock: string; quantum: string };
-  more: { title: string; text: string }[];
+  more: { title: string; text: string; /** Shown at the advanced level only. */ advanced?: boolean }[];
   mount(ctx: Ctx): void;
 }
 
@@ -204,6 +206,18 @@ export function checkbox(ctx: Ctx, label: string, checked: boolean, onChange: ()
   field(ctx, label, input).classList.add("check");
   input.addEventListener("change", onChange);
   return input;
+}
+
+/** Draws a chart once it has a width, and again whenever that width changes. */
+export function drawToFit(chart: HTMLElement, draw: () => void, signal: AbortSignal): void {
+  let last = 0;
+  const ro = new ResizeObserver(() => {
+    if (chart.clientWidth === last) return;
+    last = chart.clientWidth;
+    draw();
+  });
+  ro.observe(chart);
+  signal.addEventListener("abort", () => ro.disconnect());
 }
 
 /** Colour roles, the same in every picture. */

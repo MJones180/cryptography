@@ -13,7 +13,7 @@ export const dh: Viz = {
   job: "Agreeing on a key",
   quick: "Two people who have never met agree on a secret key while everyone listens. Each mixes a private number into a shared public one and swaps the results. Both can finish the mix and reach the same key; a listener can't.",
   facts: {
-    used: "Yes, this one is big: almost every HTTPS connection, SSH login and WhatsApp or Signal chat uses it. You rarely see the name because the modern form runs on elliptic curves and is called ECDH or X25519.",
+    used: "Very: almost every HTTPS connection, SSH login and WhatsApp or Signal chat uses it. You rarely see the name because the modern form runs on elliptic curves and is called ECDH or X25519.",
     lock: "The discrete logarithm: given g, p and gᵃ mod p, find a.",
     quantum: "Broken by a large quantum computer.",
   },

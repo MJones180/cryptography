@@ -14,7 +14,7 @@ const OTHERS: [title: string, rows: string[][]][] = [
     ["One-time pad", "Very rare", "Provably unbreakable, but the key must be truly random, as long as the message and never reused."],
   ]],
   ["Agreeing on keys and signing, like RSA and elliptic curves", [
-    ["ECDSA and Ed25519", "Very common", "Signatures from elliptic curves. They use the same hops as the elliptic curve page."],
+    ["ECDSA and Ed25519", "Very common", "Signatures from elliptic curves. They use the same jumps as the elliptic curve page."],
     ["ML-DSA (Dilithium)", "Growing", "The lattice signature standard, partner to ML-KEM."],
     ["DSA", "Retired", "An older signature standard, replaced by ECDSA and Ed25519."],
     ["ElGamal", "Rare", "Diffie–Hellman turned into encryption. Mostly seen in older PGP keys."],
@@ -130,7 +130,7 @@ function sizeChart(): HTMLElement {
 }
 
 export function compare(main: HTMLElement, signal: AbortSignal): void {
-  const [strength, draw] = strengthChart();
+  const strength = strengthChart(signal);
   const card = el("section", "card");
   card.append(table("", [
     ["RSA-3072", "Encryption, signatures", "Factoring", "384 bytes", "384 bytes", "✗ Broken"],
@@ -144,12 +144,9 @@ export function compare(main: HTMLElement, signal: AbortSignal): void {
   ], ["Scheme", "Job", "Rests on", "Public key", "What gets sent", "Quantum computer"]));
   main.replaceChildren(
     el("h1", "", "Side by side"),
-    rich("p", "lead", "All of these offer roughly 128-bit security. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
+    rich("p", "lead", "All of these are about equally strong today: 128-bit security, meaning roughly 2^128 steps to break. The quantum-safe options cost bytes: the key, the message or the signature gets bigger."),
     strength, sizeChart(), card,
   );
-  draw();
-  addEventListener("resize", draw, { signal });
-  addEventListener("levelchange", draw, { signal });
 }
 
 const JOBS = [

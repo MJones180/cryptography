@@ -1,4 +1,4 @@
-import { dot, el, line, plainSlider, rich, svg, text } from "./ui";
+import { dot, drawToFit, el, line, plainSlider, rich, svg, text } from "./ui";
 
 /** Key sizes in bits at 128, 192 and 256-bit strength. RSA and curves: NIST SP 800-57. ML-KEM: FIPS 203 public keys. */
 const LEVELS = [128, 192, 256];
@@ -10,8 +10,8 @@ const SERIES = [
 ] as const;
 const num = (n: number) => n.toLocaleString("en-US");
 
-/** Strength against key size, before and after a large quantum computer. Returns the card and its draw function. */
-export function strengthChart(): [HTMLElement, () => void] {
+/** Strength against key size, before and after a large quantum computer. */
+export function strengthChart(signal: AbortSignal): HTMLElement {
   const card = el("section", "panel play-card strength");
   const controls = el("div", "controls");
   const pick = plainSlider(controls, "Strength you want", 0, 2, 0, () => draw(), (v) => `${LEVELS[v]}-bit`);
@@ -29,6 +29,7 @@ export function strengthChart(): [HTMLElement, () => void] {
 
   const draw = () => {
     const w = chart.clientWidth;
+    if (!w) return;
     const small = w < 520;
     const [left, right, top, bottom] = [44, w - 16, 24, 330];
     const [lo, hi] = [Math.log2(96), Math.log2(24576)];
@@ -39,7 +40,7 @@ export function strengthChart(): [HTMLElement, () => void] {
     let s = "";
     for (const v of [0, 64, 128, 192, 256]) s += line(left, Y(v), right, Y(v), v ? "grid" : "axis") + text(left - 10, Y(v) + 5, v, "muted", "end");
     for (const b of small ? [128, 1024, 8192] : [128, 256, 512, 1024, 2048, 4096, 8192, 16384]) s += text(X(b), bottom + 26, num(b), "muted");
-    s += text((left + right) / 2, bottom + 54, "key size in bits, doubling at each step", "muted");
+    s += text((left + right) / 2, bottom + 54, small ? "key size in bits, 8 times more at each step" : "key size in bits, doubling at each step", "muted");
     s += line(left, Y(want), right, Y(want), "want");
     for (const { name, cls, sizes, quantum: q } of SERIES) {
       const pts = sizes.map((b, i): [number, number] => [X(b), Y(after(LEVELS[i], q))]);
@@ -62,5 +63,6 @@ export function strengthChart(): [HTMLElement, () => void] {
   const simple = rich("p", "plain", "Higher is harder to break. Farther right means a longer key, which is slower and takes more space. The best place to be is top left.");
   const formal = rich("p", "adv", "Security strength s means the best known attack costs about 2^s operations. RSA needs disproportionately longer keys because the number field sieve is sub-exponential, so each extra bit of modulus buys less. Curves follow s = n/2 (Pollard rho) and AES s = n. ML-KEM points are public-key sizes at the NIST category matching AES-128, 192 and 256. The quantum view applies Shor to RSA and curves, and counts Grover as a full halving, which overstates its practical effect.");
   card.append(el("h2", "", "How strong is each key?"), simple, formal, controls, key, chart, note);
-  return [card, draw];
+  drawToFit(chart, draw, signal);
+  return card;
 }

@@ -18,14 +18,15 @@ export const ecc: Viz = {
   full: "ECC, short for Elliptic Curve Cryptography",
   group: "Used everywhere",
   job: "Agreeing on a key, signatures",
-  quick: "Start at a point on a curve and hop to a new point, over and over, by a simple drawing rule. Your private key is the number of hops; your public key is where you land. Seeing the landing spot doesn't reveal how many hops it took.",
+  ownColors: { simple: [3, 4, 5], advanced: [3, 4, 5] },
+  quick: "Start at a point on a curve and jump to a new point, over and over, by a simple drawing rule. Your private key is the number of jumps; your public key is where you land. Seeing the landing spot doesn't reveal how many jumps it took.",
   facts: {
     used: "The default choice today: X25519 and ECDSA in HTTPS, passkeys, Apple and Android devices, Signal and Bitcoin.",
     lock: "The elliptic curve discrete logarithm: given G and k × G, find k.",
     quantum: "Broken by a large quantum computer.",
   },
   more: [
-    { title: "How it relates to Diffie–Hellman", text: "It's the same exchange with a different kind of step. Diffie–Hellman multiplies numbers; this hops along a curve. Curve hops are harder to undo, so the keys can be far smaller." },
+    { title: "How it relates to Diffie–Hellman", text: "It's the same exchange with a different kind of step. Diffie–Hellman multiplies numbers; this jumps along a curve. Curve jumps are harder to undo, so the keys can be far smaller." },
     { title: "How big are the real numbers?", text: "Real curves use a prime of about 77 digits (256 bits). The best known attack takes about 2^128 steps. A 32-byte curve key is roughly as strong as a 384-byte RSA key." },
     { title: "The names you'll see", text: "ECDH and X25519 agree on keys. ECDSA and Ed25519 make signatures. P-256, secp256k1 (Bitcoin) and Curve25519 are particular curves." },
     { title: "What can go wrong", text: "ECDSA needs a fresh random number for every signature. Sony reused one on the PlayStation 3, and that exposed its private signing key. Ed25519 avoids the problem by design." },
@@ -33,7 +34,7 @@ export const ecc: Viz = {
   mount(ctx) {
     const name = (advanced: string, simple: string) => (level() === "simple" ? simple : advanced);
     let P: Point = { x: -1, y: Math.sqrt(3) };
-    const n = slider(ctx, { label: "Number of hops", min: 2, max: 8, value: 4, play: 900 }, () => redraw());
+    const n = slider(ctx, { label: "Multiple of P", min: 2, max: 8, value: 4, play: 900 }, () => redraw());
     const k = slider(ctx, { label: "Alice's private key k", min: 2, max: ORDER - 1, value: 13, play: 350 }, () => redraw());
     const j = slider(ctx, { label: "Bob's private key", min: 2, max: ORDER - 1, value: 29 }, () => redraw());
 
@@ -142,19 +143,19 @@ export const ecc: Viz = {
           detail: ["“Elliptic” is a historical name; the curve isn't an ellipse. Two features matter: it is symmetric top to bottom, and a straight line through two of its points meets it in one more place (apart from vertical lines)."] },
         { title: "Pick a starting point", quick: "This point is public, and everyone uses the same one. Drag P to try others.", math: [`P = ${xy(P, 2)}`],
           detail: ["Real standards fix both the curve and this point, so all users share them."] },
-        { title: "First hop: add P to itself", quick: "Draw the line that just touches the curve at P. Where it hits again, mirror to the other half.", math: [`2P = ${xy(addReal(P, P, REAL.a), 2)}`],
-          detail: ["The orange line only touches at P, so it is called a tangent. It crosses the curve in one other place, the open circle. Flip that straight across the mirror line and you have 2P.", "This is called “adding” because it follows the usual rules of addition: the order and grouping of hops don't matter."] },
-        { title: "Next hop: add P again", quick: "Now draw a line through 2P and P, find the third crossing, and mirror it.", math: [`3P = 2P + P = ${xy(addReal(addReal(P, P, REAL.a), P, REAL.a), 2)}`],
-          detail: ["Every hop after the first one works like this: line, third crossing, mirror."] },
-        { title: "Keep hopping", quick: "The landing point jumps around with no obvious pattern. Press Play.", math: [`${n.value}P = ${n.value - 1}P + P`],
-          detail: ["To hop a huge number of times you don't go one by one. Doubling gives 2P, 4P, 8P, 16P and so on, and adding a few of those reaches any total. Even a 77-digit number of hops takes only a few hundred additions."] },
+        { title: "First jump: add P to itself", quick: "Draw the line that just touches the curve at P. Where it hits again, mirror to the other half.", math: [`2P = ${xy(addReal(P, P, REAL.a), 2)}`],
+          detail: ["The orange line only touches at P, so it is called a tangent. It crosses the curve in one other place, the open circle. Flip that straight across the mirror line and you have 2P.", "This is called “adding” because it follows the usual rules of addition: the order and grouping of jumps don't matter."] },
+        { title: "Next jump: add P again", quick: "Now draw a line through 2P and P, find the third crossing, and mirror it.", math: [`3P = 2P + P = ${xy(addReal(addReal(P, P, REAL.a), P, REAL.a), 2)}`],
+          detail: ["Every jump after the first one works like this: line, third crossing, mirror."] },
+        { title: "Keep jumping", quick: "The landing point moves around with no obvious pattern. Press Play.", math: [`${n.value}P = ${n.value - 1}P + P`],
+          detail: ["To jump a huge number of times you don't go one by one. Doubling gives 2P, 4P, 8P, 16P and so on, and adding a few of those reaches any total. Even a 77-digit number of jumps takes only a few hundred additions."] },
         { title: "Switch to whole numbers", quick: "Real systems use the same rule, but only remainders mod a prime. The smooth curve becomes scattered dots.", math: ["y² = x³ + x + 4 (mod 97)", `Slope at G: (3 × 0² + 1) ÷ (2 × 2) → 1 × ${inv} = ${slope} (mod 97)`, `x = ${slope}² − 0 − 0 → ${D.x},  y = ${slope} × (0 − ${D.x}) − 2 → ${D.y}`, `2G = ${xy(D)}`],
           detail: ["“mod 97” means keep only the remainder after dividing by 97. This avoids rounding errors and removes the smooth shape an attacker could use.", `Dividing by 4 becomes multiplying by ${inv}, because 4 × ${inv} = ${4 * inv} leaves remainder 1. The starting point is now called G, and the lines are done with algebra rather than drawn.`] },
-        { title: "Make a key pair", quick: "The number of hops is private. The landing point is public.", math: [`Private key: k = ${kv}`, `Public key: ${kv} × G = ${xy(K)}`],
-          detail: ["The orange trail shows every hop from G. Only the key's owner knows its length; others see only the landing point."] },
-        { title: "Agree on a shared key", quick: "Swap public points, then each hops from the other's point using their own secret count.", math: [`Alice sends ${xy(K)}, Bob sends ${xy(J)}`, `Alice: ${kv} × Bob's point = ${xy(S)}`, `Bob: ${jv} × Alice's point = ${xy(viaBob)}`],
-          detail: [`Both have made ${kv} × ${jv} hops from G in total, so they land in the same place. This is Diffie–Hellman on a curve, known as ECDH, and it starts most secure connections today.`] },
-        { title: "See why a spy is stuck", quick: "Given only the start and the landing point, count the hops.", math: [`? × G = ${xy(K)}`],
+        { title: "Make a key pair", quick: "The number of jumps is private. The landing point is public.", math: [`Private key: k = ${kv}`, `Public key: ${kv} × G = ${xy(K)}`],
+          detail: ["The orange trail shows the jumps from G. Only the key's owner knows how many there were; others see only the landing point.", `The start itself counts as 1, so ${kv} × G is ${kv - 1} jumps after G.`] },
+        { title: "Agree on a shared key", quick: "Swap public points, then each jumps from the other's point using their own secret count.", math: [`Alice sends ${xy(K)}, Bob sends ${xy(J)}`, `Alice: ${kv} × Bob's point = ${xy(S)}`, `Bob: ${jv} × Alice's point = ${xy(viaBob)}`],
+          detail: [`Both end up at ${kv} × ${jv} × G, whichever order the jumps are made in. This is Diffie–Hellman on a curve, known as ECDH, and it starts most secure connections today.`] },
+        { title: "See why a spy is stuck", quick: "Given only the start and the landing point, count the jumps.", math: [`? × G = ${xy(K)}`],
           detail: [`This toy curve has ${ORDER} points in its cycle, so you could try every count. A real one has about as many as there are atoms in the visible universe, give or take a few digits, and no known shortcut is close to practical.`] },
       ];
     });

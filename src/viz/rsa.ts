@@ -21,7 +21,7 @@ export const rsa: Viz = {
     quantum: "Broken by a large quantum computer.",
   },
   more: [
-    { title: "How big are the real numbers?", text: "Real RSA uses primes of about 308 digits each, so n has 617 digits (2048 bits). The largest RSA challenge number factored so far has 260 digits, announced in September 2026. Each extra digit makes the job harder, so 617 digits is still far out of reach." },
+    { title: "How big are the real numbers?", text: "Real RSA uses primes of about 308 digits each, so their product has 617 digits (2048 bits). The largest RSA challenge number factored so far has 260 digits, announced in September 2026. Each extra digit makes the job harder, so 617 digits is still far out of reach." },
     { title: "What real RSA adds", text: "Random padding, called OAEP for encryption and PSS for signatures. Without it, the same message always gives the same ciphertext, so an attacker could guess messages and check them." },
     { title: "Signing is the same trick reversed", text: "Use the private key first and the public key second. Only the owner can produce the signature, but anybody can check it." },
     { title: "Why not use it for everything?", text: "It is slow and only handles short messages. In practice RSA proves identity or protects a small key, and AES encrypts the actual data." },

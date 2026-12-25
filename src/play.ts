@@ -305,7 +305,7 @@ export const PLAY: Record<string, Play[]> = {
   "elliptic-curves": [
     {
       title: "Alice's shortcut",
-      intro: "If a spy would have to count every hop, how does Alice make so many? She doubles. Doubling a point takes one step, so she reaches 2G, 4G, 8G and so on quickly, then adds up the ones she needs.",
+      intro: "If a spy would have to count every jump, how does Alice make so many? She doubles. Doubling a point takes one step, so she reaches 2G, 4G, 8G and so on quickly, then adds up the ones she needs.",
       mount(box) {
         const curve: FiniteCurve = { a: 1, b: 4, p: 97 };
         const pick = plainSlider(form(box), "Private key k", 2, 1023, 777, () => draw());
@@ -331,7 +331,7 @@ export const PLAY: Record<string, Play[]> = {
           }
           const steps = chain.children.length - 1 + used.length - 1;
           sum.replaceChildren(el("span", "plain", `${num(k)} jumps = ${used.map(num).join(" + ")}`), el("span", "adv", `${k}G = ${used.map((u) => (u === 1 ? "G" : `${u}G`)).join(" + ")} = ${total ? `(${total.x}, ${total.y})` : "zero"}`));
-          out.replaceChildren(bars([["Alice, doubling and adding", steps], ["Spy, one hop at a time", k - 1]].map(([name, n]) => ({ name: String(name), amount: `${num(+n)} ${n === 1 ? "step" : "steps"}`, share: +n / 1022 }))));
+          out.replaceChildren(bars([["Alice, doubling and adding", steps], ["Spy, one jump at a time", k - 1]].map(([name, n]) => ({ name: String(name), amount: `${num(+n)} ${n === 1 ? "step" : "steps"}`, share: +n / 1022 }))));
         };
         draw();
       },

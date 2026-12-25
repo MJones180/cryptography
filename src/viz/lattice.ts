@@ -34,6 +34,7 @@ export const lattice: Viz = {
   full: "ML-KEM, short for Module-Lattice-Based Key-Encapsulation Mechanism",
   group: "New and growing",
   job: "Quantum-safe keys",
+  ownColors: { simple: [3, 4, 7, 9], advanced: [3, 4, 7, 9] },
   quick: "A lattice is a regular grid of points. Finding the grid point nearest to a given spot is easy with a tidy description of the grid and very hard with a messy one, once there are hundreds of dimensions. The version in use hides a secret behind equations with small deliberate errors.",
   facts: {
     used: "Growing fast. ML-KEM already protects a large share of web traffic, usually alongside X25519. ML-DSA signatures are following.",
@@ -42,7 +43,7 @@ export const lattice: Viz = {
   },
   more: [
     { title: "How big are the real numbers?", text: "ML-KEM-768 works mod 3,329 with a secret of 768 small numbers, against 4 here. Structured matrices keep the public key down to 1,184 bytes." },
-    { title: "How grids and equations connect", text: "All combinations of the columns of A, together with multiples of 97, form a lattice, and b is a spot close to one of its points. Finding the secret means finding that nearest point, as in steps 3 and 4." },
+    { title: "How grids and equations connect", text: "All combinations of the columns of A, together with multiples of 97, form a lattice, and b is a spot close to one of its points. Finding the secret means finding that nearest point, as in steps 3 and 4.", advanced: true },
     { title: "The names you'll see", text: "ML-KEM was called Kyber and agrees on keys. ML-DSA was called Dilithium and makes signatures. NIST published both as standards in August 2024." },
     { title: "Why switch before quantum computers exist?", text: "Traffic recorded today could be decrypted later. Key agreement is therefore moving first, and signatures can follow." },
   ],
@@ -188,7 +189,7 @@ export const lattice: Viz = {
           detail: ["The blue patch is a long sliver, so its dot may be nowhere near the target.", "On a flat picture you can spot the nearest dot by eye. In hundreds of dimensions nobody can, and all known methods, including quantum ones, take impractically long. That's the lock."] },
         { title: "Turn it into equations", quick: "In practice the grid is written as a table of numbers. Multiply it by a secret list.", math: [`Row 1: 14×23 + 83×7 + 5×58 + 61×91 = ${14 * 23 + 83 * 7 + 5 * 58 + 61 * 91} → ${clean[0]} (mod 97)`],
           detail: ["The rest of the steps are a miniature of how ML-KEM works. “mod 97” means keep the remainder after dividing by 97.", "If we published these exact answers, anyone could solve for the secret with school algebra."] },
-        { title: "Add small errors", quick: "Nudge each answer slightly. The table and nudged answers are the public key.", math: [`b = A × s + e`, `Row 1: ${clean[0]} + (${e[0]}) → ${b[0]}`],
+        { title: "Add small errors", quick: "Nudge each answer slightly. The table and nudged answers are the public key.", math: [`b = A × s + e`, `Row 1: ${clean[0]} ${e[0] < 0 ? "−" : "+"} ${Math.abs(e[0])} → ${b[0]}`],
           detail: ["The secret list and the errors both stay private. The name for this puzzle is “learning with errors”, or LWE."] },
         { title: "See why an attacker is stuck", quick: "Solving the equations as usual blows the small errors up into nonsense.", math: [`Attacker gets ${guess.join(", ")}`, `Real secret  ${S.join(", ")}`],
           detail: ["Solving means multiplying and subtracting rows, and each operation enlarges the errors until they cover the full range from 0 to 96.", "Set the error size to 0 to see the attack succeed. This toy is small enough to break by guessing, but real sizes aren't."] },
