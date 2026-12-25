@@ -77,6 +77,7 @@ export function plainSlider(box: HTMLElement, label: string, min: number, max: n
   input.id = lab.htmlFor = `control-${++uid}`;
   Object.assign(input, { min: String(min), max: String(max), value: String(value) });
   const out = el("output", "", format(value));
+  bothLabels(lab, label);
   input.addEventListener("input", () => {
     out.textContent = format(input.valueAsNumber);
     onChange();
@@ -86,11 +87,16 @@ export function plainSlider(box: HTMLElement, label: string, min: number, max: n
   return input;
 }
 
+/** Shows the plain-words version of a label at the simple level, if it has one. */
+export function bothLabels(lab: HTMLElement, label: string): void {
+  if (SIMPLE_LABELS[label]) lab.replaceChildren(el("span", "plain", SIMPLE_LABELS[label]), el("span", "adv", label));
+}
+
 let uid = 0;
 function field(ctx: Ctx, label: string, input: HTMLElement): HTMLElement {
   const wrap = el("div", "field");
   const lab = el("label", "", label) as HTMLLabelElement;
-  if (SIMPLE_LABELS[label]) lab.replaceChildren(el("span", "plain", SIMPLE_LABELS[label]), el("span", "adv", label));
+  bothLabels(lab, label);
   input.id = lab.htmlFor = `control-${++uid}`;
   wrap.append(lab, input);
   ctx.controls.append(wrap);

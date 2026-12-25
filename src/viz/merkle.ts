@@ -44,7 +44,7 @@ export const merkle: Viz = {
     const sealed = (bits: number[], show: "secrets" | "public" | "sign" | "verify" | "reuse") =>
       ctx.stage.replaceChildren(envelopes([1, 0].map((v) => [v ? "yes" : "no", bits.map((bit, i) => {
         const open = show !== "secrets" && show !== "public" && (bit === v || (show === "reuse" && i === 0));
-        return { open, print: show === "secrets" ? undefined : PUBLIC[i][v], ok: show === "verify" && open };
+        return { open, print: show === "secrets" ? undefined : PUBLIC[i][v], ok: show === "verify" && open, again: show === "reuse" && i === 0 && bit !== v };
       })])));
 
     /** Two rows of boxes per message bit: the secret and its hash, for bit value 0 and 1. */
@@ -57,7 +57,7 @@ export const merkle: Viz = {
           const used = bit === v;
           const other = [1 - bits[0], ...bits.slice(1)][i] === v;
           const open = show === "secrets" || show === "public" || used || (show === "reuse" && other);
-          const col = el("div");
+          const col = el("div", show === "reuse" && open && !used ? "again" : "");
           col.append(cell(open ? "secret" : "hidden", open ? short(SECRETS[i][v]) : "hidden"));
           if (show !== "secrets") col.append(el("i", "", "↓ hash"), cell(show === "verify" && used ? "result" : "public", short(PUBLIC[i][v])));
           box.append(col);

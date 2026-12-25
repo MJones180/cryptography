@@ -154,7 +154,7 @@ svg .cell { fill: var(--c); fill-opacity: .22; stroke: var(--c); }
 .caption { max-width: none; margin: 18px 0 0; font-size: 18px; text-align: center; text-wrap: balance; }
 .numbers, .bits, .bytes, .state { display: grid; gap: 4px; }
 .numbers, .bytes, .code { width: 100%; max-width: 560px; margin-inline: auto; } .registers { margin-inline: auto; } .pair .code { max-width: 260px; } .pair figcaption { text-align: center; }
-.shake .math, .shake .seeing { max-width: none; margin-inline: auto; } .shake > .controls { justify-content: flex-start; margin-bottom: 28px; } .shake > .seeing { margin-bottom: 28px; }
+.shake .math, .shake .seeing { max-width: none; margin-inline: auto; } .shake > .controls { margin-bottom: 28px; } .shake > :is(h2, p) { margin-inline: auto; text-align: center; text-wrap: balance; } .shake .verdict { margin-top: 24px; text-align: center; font: 700 clamp(22px, 3vw, 32px)/1.3 var(--display); } .shake > .seeing { margin-bottom: 28px; }
 .bits { grid-template-columns: repeat(32, 1fr); gap: 3px; } .bytes { grid-template-columns: repeat(8, 1fr); } .state { grid-template-columns: repeat(4, 1fr); }
 .numbers span, .bits span, .bytes span, .state span { display: grid; place-items: center; aspect-ratio: 1; border-radius: 8px; background: var(--c, var(--soft)); font: 600 clamp(14px, 1.45vw, 20px) var(--mono); }
 .bytes span { aspect-ratio: 1.4; } .bits span { border-radius: 5px; font-size: clamp(13px, 1.25vw, 17px); }
@@ -252,6 +252,10 @@ svg .big { font: 700 26px var(--display); } svg .mid { font-size: 18px; }
 .chain { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 18px; }
 .chain div { padding: 12px 6px; border-radius: 14px; background: var(--soft); text-align: center; } .chain .on { background: var(--public); color: var(--dark-2); }
 .chain :is(b, span) { display: block; } .chain b { font: 700 18px var(--display); } .chain span { font: 500 15px var(--mono); }
+.bars.hunt i { background: var(--dark-1); min-width: 10px; overflow: hidden; } .bars.hunt b { white-space: nowrap; } .bars.hunt + .seeing { margin-inline: auto; text-align: center; } .envelopes > b { white-space: nowrap; } .bars.hunt i i { display: block; height: 100%; min-width: 4px; background: var(--public); }
+.bars + p, .years + p { margin-top: 28px; } .years span { margin-left: 10px; align-self: center; font-weight: 700; white-space: nowrap; }
+.controls.three { display: grid; grid-template-columns: repeat(3, 1fr); } .controls.three .field { width: 100%; }
+.envelopes i.secret { background: var(--secret); } .pairs .again > :first-child { outline: 3px solid var(--light-2); outline-offset: 2px; }
 .bars .later-bar { background: var(--result); margin-top: -4px; }
 .years { display: grid; grid-template-columns: auto 1fr; gap: 14px 18px; align-items: center; } .years b { font: 700 18px/1.2 var(--display); }
 .years div { display: flex; gap: 2px; } .years i { height: 30px; background: var(--c); border-radius: 4px; }
@@ -480,6 +484,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .scene.stack { grid-template-columns: 1fr; } .stack .disc { width: 88px; height: 88px; } .stack .wire { height: 104px; margin: 6px 0; } .stack .wire::before { inset: 0 auto 0 calc(50% - 2px); width: 4px; height: auto; }
   .stack .wire.to-right::after { inset: auto auto 2px calc(50% - 7px); transform: rotate(135deg); } .stack .wire.to-left::after { inset: 2px auto auto calc(50% - 7px); transform: rotate(-45deg); } .stack .end p { min-height: 0; }
   .end h4 { font-size: 18px; } .end .adv { font-size: 14px; overflow-wrap: anywhere; }
+  .controls.three { grid-template-columns: 1fr; }
   .controls .field { width: 100%; } .play-card .controls .button { width: 100%; } .try > :nth-child(2) { margin-top: 28px; }
   .piece .message { padding: 5px 8px; font-size: 13px; box-shadow: none; } .mosaic > div { gap: 2px; } .mosaic figcaption { font-size: 14px; } .mosaic span { font-size: 13px; } .mosaic .mark { outline-width: 2px; }
   .envelopes { gap: 8px; } .envelopes > div { padding: 10px 4px; border-radius: 14px; } .envelopes svg { width: 38px; height: 38px; } .envelopes .mosaic { width: 48px; } .envelopes i { width: 24px; height: 24px; font-size: 14px; }

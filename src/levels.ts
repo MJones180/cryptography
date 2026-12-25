@@ -270,7 +270,7 @@ export const SIMPLE_CAPTIONS: Record<string, Record<number, string>> = {
     3: "The tiles are the fingerprint of what's inside. Everyone can see the tiles, but not the contents.",
     4: "Blue envelopes are open. In each column, the other one stays sealed.",
     5: "A check mark means that what came out matches the fingerprint published earlier.",
-    6: "Look at the first column. Both envelopes are open, so anyone can now answer that question either way.",
+    6: "The orange 2 marks the envelope opened by a second message. Now both are open, so anyone can answer that question either way.",
     7: "The bottom row is eight sets of envelopes. Each circle above is a fingerprint of the two below it.",
     8: "Green is the set being used. The blue neighbors are sent along with it.",
     9: "Follow the green path up. At each level it joins a blue neighbor. Try the fake set and see where it ends.",
@@ -325,4 +325,9 @@ export const SIMPLE_LABELS: Record<string, string> = {
   "Alice's private key k": "Alice's secret number",
   "Bob's private key": "Bob's secret number",
   "Secret bit to send": "Secret answer to send",
+  "Digits in n (about)": "Digits in the number",
+  "Digits in p": "Digits in the numbers",
+  "Private key k": "Alice's secret number of jumps",
+  "Number to factor (n)": "Number to split",
+  "Starting number (a)": "Starting number",
 };

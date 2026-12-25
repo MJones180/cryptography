@@ -152,7 +152,7 @@ export function sequence(...parts: (HTMLElement | "arrow" | "plus")[]): HTMLElem
   return row;
 }
 
-export interface Envelope { open: boolean; print?: Uint8Array; ok?: boolean }
+export interface Envelope { open: boolean; print?: Uint8Array; ok?: boolean; /** Opened by a second message. */ again?: boolean }
 
 /** A yes and a no envelope for every question. Sealed ones are secret; opened ones aren't any more. */
 export function envelopes(rows: [name: string, list: Envelope[]][]): HTMLElement {
@@ -160,11 +160,12 @@ export function envelopes(rows: [name: string, list: Envelope[]][]): HTMLElement
   box.append(el("span"), ...rows[0][1].map((_, i) => el("b", "", String(i + 1))));
   for (const [name, list] of rows) {
     box.append(el("b", "", name));
-    for (const { open, print, ok } of list) {
+    for (const { open, print, ok, again } of list) {
       const cell = el("div", open ? "opened" : "");
       cell.append(glyph(open ? "opened public" : "letter secret"));
       if (print) cell.append(mosaic([...print.slice(0, 4)], 4));
       if (ok) cell.append(el("i", "", "✓"));
+      if (again) cell.append(el("i", "secret", "2"));
       box.append(cell);
     }
   }

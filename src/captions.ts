@@ -68,7 +68,7 @@ export const CAPTIONS: Record<string, string[]> = {
     "Each blue box is the hash of the orange box above it.",
     "Orange boxes are now revealed. Dashed boxes stay secret.",
     "Green boxes are where a revealed secret hashed to the published value.",
-    "In the first column both boxes are revealed, so anyone can sign either bit value there.",
+    "The outlined box was revealed by the second signature. Both boxes in that column are now public, so anyone can sign either bit value there.",
     "The bottom row is eight keys. Each box above is the hash of the two below it.",
     "Green is the key being used. Blue boxes are the extra values sent along with it.",
     "Follow the green path up. At each level it joins a blue neighbor to make the next hash.",

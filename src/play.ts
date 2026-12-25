@@ -11,7 +11,7 @@ import { hue, mix, YELLOW } from "./paint";
 import { bars, scene } from "./scene";
 import { dial, envelopes, pots } from "./simple";
 import { glyph } from "./story";
-import { dot, el, line, plainSlider, rich, svg } from "./ui";
+import { bothLabels, dot, el, line, plainSlider, rich, svg } from "./ui";
 
 /** A hands-on extra shown under an algorithm's walkthrough. `signal` aborts when the page changes. */
 export interface Play { title: string; intro: string; /** Shown at the advanced level only. */ advanced?: boolean; mount(box: HTMLElement, signal: AbortSignal): void }
@@ -42,6 +42,7 @@ function input(box: HTMLElement, label: string, value: string, maxLength: number
   node.id = lab.htmlFor = `play-${label.toLowerCase().replace(/\W+/g, "-")}`;
   Object.assign(node, { value, maxLength, spellcheck: false, autocomplete: "off" });
   node.addEventListener("input", onInput);
+  bothLabels(lab, label);
   wrap.append(lab, node);
   box.append(wrap);
   return node;
@@ -66,19 +67,29 @@ const verdictLine = (): HTMLElement => {
 };
 
 /** A search the computer runs live. One bar for each size tried, so the growth is easy to see. */
-function race(box: HTMLElement, o: { label: string; min: number; max: number; value: number; /** Digits between the easier runs shown first. */ gap: number; go: string; run: (digits: number) => { found: string; note: string; tries: number; time: number } }) {
+function race(box: HTMLElement, o: { label: string; min: number; max: number; value: number; /** Digits between the easier runs shown first. */ gap: number; go: string; run: (digits: number) => { found: string; note: string; tries: number; most: number; time: number } }) {
   const row = form(box);
   const size = plainSlider(row, o.label, o.min, o.max, o.value, () => {});
-  const past = new Map<number, { tries: number; time: number }>();
+  const past = new Map<number, { tries: number; most: number; time: number }>();
   const out = el("div");
   const run = () => {
     const digits = size.valueAsNumber;
-    const { found, note, tries, time } = o.run(digits);
-    past.set(digits, { tries, time });
-    const most = Math.max(...[...past.values()].map((p) => p.tries));
+    const { found, note, ...result } = o.run(digits);
+    past.set(digits, result);
+    const widest = Math.max(...[...past.values()].map((p) => p.most));
     const big = el("div", "answer");
-    big.append(el("b", "", found), el("span", "", note));
-    out.replaceChildren(big, bars([...past].sort(([x], [y]) => x - y).map(([d, p]) => ({ name: `${d} digits`, amount: `${num(p.tries)} tries, ${ms(p.time)}`, share: p.tries / most }))));
+    big.append(el("b", "", found), rich("span", "adv", note), el("span", "plain", "Found by trying one number after another"));
+    const list = el("div", "bars hunt");
+    for (const [d, p] of [...past].sort(([x], [y]) => x - y)) {
+      const row = el("div");
+      const [track, done] = [el("i"), el("i")];
+      track.style.width = `${(p.most / widest) * 100}%`;
+      done.style.width = `${(p.tries / p.most) * 100}%`;
+      track.append(done);
+      row.append(el("b", "", `${d} digits`), el("span", "", `try ${num(p.tries)} of ${num(p.most)}, ${ms(p.time)}`), track);
+      list.append(row);
+    }
+    out.replaceChildren(big, list, el("p", "seeing", "The whole bar is every possible try. The bright part is how far the search got before it found the answer."));
   };
   row.append(button(o.go, run));
   box.append(out);
@@ -171,10 +182,10 @@ export const PLAY: Record<string, Play[]> = {
               f += 2;
               tries++;
             }
-            return { found: `${num(n)} = ${num(f)} × ${num(n / f)}`, note: "The two secret primes, found by trying them all", tries, time: performance.now() - start };
+            return { found: `${num(n)} = ${num(f)} × ${num(n / f)}`, note: "The two secret primes, found by trying them all", tries, most: Math.max(tries, Math.floor((Math.sqrt(n) + 1) / 2)), time: performance.now() - start };
           },
         });
-        box.append(rich("p", "", "At a billion tries a second, a 617-digit n would take roughly 10^291 years this way. Smarter methods exist, but none come close to managing it."));
+        box.append(rich("p", "", "At a billion tries a second, a 617-digit number would take roughly 10^291 years this way. Smarter methods exist, but none come close to managing it."));
       },
     },
     {
@@ -284,7 +295,7 @@ export const PLAY: Record<string, Play[]> = {
               v = (v * g) % p;
               x++;
             }
-            return { found: `Alice's secret is ${num(x)}`, note: `p = ${num(p)}, g = ${g}, A = ${num(pub)}`, tries: x, time: performance.now() - start };
+            return { found: `Alice's secret is ${num(x)}`, note: `p = ${num(p)}, g = ${g}, A = ${num(pub)}`, tries: x, most: p - 1, time: performance.now() - start };
           },
         });
         box.append(rich("p", "", "Each extra digit makes the search about 10 times longer. Real primes for this have 617 digits or more."));
@@ -314,12 +325,12 @@ export const PLAY: Record<string, Play[]> = {
               total = addMod(total, P, curve);
             }
             const cell = el("div", on ? "on" : "");
-            cell.append(el("b", "", bit === 1 ? "G" : `${bit}G`), el("span", "adv", P ? `(${P.x}, ${P.y})` : "zero"));
+            cell.append(el("b", "adv", bit === 1 ? "G" : `${bit}G`), el("b", "plain", num(bit)), el("span", "adv", P ? `(${P.x}, ${P.y})` : "zero"));
             chain.append(cell);
             P = addMod(P, P, curve);
           }
           const steps = chain.children.length - 1 + used.length - 1;
-          sum.textContent = `${k}G = ${used.map((u) => (u === 1 ? "G" : `${u}G`)).join(" + ")} = ${total ? `(${total.x}, ${total.y})` : "zero"}`;
+          sum.replaceChildren(el("span", "plain", `${num(k)} jumps = ${used.map(num).join(" + ")}`), el("span", "adv", `${k}G = ${used.map((u) => (u === 1 ? "G" : `${u}G`)).join(" + ")} = ${total ? `(${total.x}, ${total.y})` : "zero"}`));
           out.replaceChildren(bars([["Alice, doubling and adding", steps], ["Spy, one hop at a time", k - 1]].map(([name, n]) => ({ name: String(name), amount: `${num(+n)} ${n === 1 ? "step" : "steps"}`, share: +n / 1022 }))));
         };
         draw();
@@ -628,7 +639,7 @@ export const PLAY: Record<string, Play[]> = {
           chips.append(...forged.map((m) => el("span", "", m)));
           const known = [0, 1, 2, 3].reduce((n, i) => n + (a[i] === b[i] ? 1 : 2), 0);
           out.replaceChildren(
-            envelopes([1, 0].map((v) => [v ? "for 1" : "for 0", [0, 1, 2, 3].map((i) => ({ open: +a[i] === v || +b[i] === v }))])),
+            envelopes([1, 0].map((v) => [v ? "yes (1)" : "no (0)", [0, 1, 2, 3].map((i) => ({ open: +a[i] === v || +b[i] === v }))])),
             el("p", "verdict", a === b ? "Same message twice: nothing new was revealed." : `${known} of 8 secrets are now public. You can forge ${forged.length} new ${forged.length === 1 ? "message" : "messages"}${forged.length ? ":" : "."}`),
             chips,
           );

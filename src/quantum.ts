@@ -1,5 +1,6 @@
 import { gcd, modPow } from "./crypto/math";
 import { factorsFromPeriod, period } from "./crypto/shor";
+import { level } from "./level";
 import { dot, el, line, plainSlider, rich, svg, table, text } from "./ui";
 
 const NUMBERS = [15, 21, 33, 35, 55, 77];
@@ -41,8 +42,10 @@ function shor(): [HTMLElement, () => void] {
     s += line(left, bottom, right, bottom, "axis") + text(left - 8, bottom + 5, 0, "muted", "end") + text(left - 8, top + 5, n(), "muted", "end");
     s += `<path class="faint" d="M${values.map((v, x) => `${X(x)} ${Y(v)}`).join("L")}"/>`;
     values.forEach((v, x) => (s += dot(X(x), Y(v), v === 1 ? 6 : 3.5, v === 1 ? "fill result" : "node", `${a} to the power ${x} leaves ${v}`)));
+    // Shade every other repeat, so that the copies are easy to compare.
+    for (let x = 2 * r; x < STEPS; x += 2 * r) s += `<rect x="${X(x)}" y="${top - 8}" width="${X(Math.min(x + r, STEPS)) - X(x)}" height="${bottom - top + 16}" rx="8" class="cycle"/>`;
     s += line(X(0), 34, X(r), 34, "span") + text(Math.max(X(r / 2), 104), 22, `repeats every ${r} steps`, "tag");
-    s += text((left + right) / 2, bottom + 34, "power x", "muted");
+    s += text((left + right) / 2, bottom + 34, level() === "simple" ? "times multiplied" : "power x", "muted");
     chart.innerHTML = svg(w, bottom + 44, `Remainders of ${a} to the power x, divided by ${n()}. They repeat every ${r} steps.`, s);
 
     const found = factorsFromPeriod(a, n(), r);
@@ -58,13 +61,17 @@ function shor(): [HTMLElement, () => void] {
         `✓ ${n()} = ${f} × ${g}`,
       );
     }
-    side.replaceChildren(...lines.map((t) => rich("p", /^[234]\. (Half|Larg)/.test(t) ? "math adv" : "math", t)));
+    const lucky = typeof found === "object";
+    const answer = lucky ? lines.pop()! : "✗ Unlucky start. Pick another starting number.";
+    const verdict = el("p", "verdict", answer);
+    verdict.setAttribute("role", "status");
+    side.replaceChildren(...lines.map((t) => rich("p", "math adv", t)), verdict);
   };
-  const seeing = el("p", "seeing");
-  seeing.append("Each dot is one power. Green dots are where the remainder returns to 1 and the pattern starts again. The shaded part is one full pattern.");
+  const seeing = el("p", "seeing", "The dots start over at every green one. The first shaded part is one full pattern.");
   panel.append(
     el("h2", "", "How it breaks RSA"),
-    rich("p", "", "Raise a number to higher and higher powers, keeping only the remainder after dividing by n. The results look random but always repeat, and the length of the pattern gives away the factors of n."),
+    rich("p", "plain", "Keep multiplying by the starting number, and each time keep only what's left over after dividing by the number to split. The leftovers look random, but they always repeat. How long the pattern is gives away the two secret primes."),
+    rich("p", "adv", "Raise a to higher and higher powers, keeping only the remainder after dividing by n. The results look random but always repeat, and the length of the pattern gives away the factors of n."),
     controls, chart, seeing, side,
   );
   return [panel, draw];
@@ -73,11 +80,11 @@ function shor(): [HTMLElement, () => void] {
 /** Whether data stays safe: time needed against time available. */
 function timeline(): HTMLElement {
   const card = el("section", "panel play-card");
-  const controls = el("div", "controls");
+  const controls = el("div", "controls three");
   const years = (v: number) => (v === 1 ? "1 year" : `${v} years`);
-  const secret = plainSlider(controls, "How long your data must stay secret", 0, 30, 10, () => draw(), years);
-  const move = plainSlider(controls, "How long switching will take", 0, 15, 5, () => draw(), years);
-  const arrive = plainSlider(controls, "Your guess: when a big enough one exists", 1, 40, 12, () => draw(), years);
+  const secret = plainSlider(controls, "Keep data secret for", 0, 30, 10, () => draw(), years);
+  const move = plainSlider(controls, "Switching takes", 0, 15, 5, () => draw(), years);
+  const arrive = plainSlider(controls, "Machine arrives in", 1, 40, 12, () => draw(), years);
   const bars = el("div", "years");
   const verdict = el("p", "verdict");
   verdict.setAttribute("role", "status");
@@ -92,6 +99,7 @@ function timeline(): HTMLElement {
         bar.dataset.tip = `${name}: ${years(n)}`;
         track.append(bar);
       }
+      track.append(el("span", "", years(parts.reduce((n, p) => n + p[1], 0))));
       return [el("b", "", label), track];
     };
     bars.replaceChildren(
@@ -129,7 +137,8 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
   const key = el("p", "swatches");
   key.append(el("span", "public", "Ordinary computer"), el("span", "result", "Quantum computer"));
   search.append(
-    rich("p", "", "AES and SHA-256 have no hidden pattern to find. The best known quantum attack, Grover's algorithm, only makes guessing faster: it halves the exponent. The bars show the exponent, so a slightly longer bar already means far more work."),
+    rich("p", "plain", "AES and SHA-256 have no hidden pattern to find, so a quantum computer can only guess faster. Careful with these bars: 2^128 means 2 multiplied by itself 128 times, so even a slightly longer bar means vastly more work."),
+    rich("p", "adv", "AES and SHA-256 have no hidden pattern to find. The best known quantum attack, Grover's algorithm, only makes guessing faster: it halves the exponent. The bars show the exponent, so a slightly longer bar already means far more work."),
     key, bars,
     rich("p", "", "2^128 tries is still far out of reach, so AES-256 and SHA-256 are fine. AES-128 looks weaker on paper, but those 2^64 steps have to run one after another on a quantum computer, which makes the attack impractical in reality."),
   );
@@ -158,11 +167,12 @@ export function quantum(main: HTMLElement, signal: AbortSignal): void {
     el("h1", "", "What quantum computers change"),
     rich("p", "lead", "A big enough quantum computer would break RSA, Diffie–Hellman and elliptic curves. Today's machines are far too small. It wouldn't break everything, and replacements are already in use."),
     like, panel,
-    rich("p", "", "An ordinary computer can find the pattern here because n is tiny. For a 617-digit n the pattern is far too long to ever see. A quantum computer can find its length without listing the values, using Shor's algorithm. Everything after that is quick, ordinary arithmetic."),
+    rich("p", "", "An ordinary computer can find the pattern here because the number is tiny. For a 617-digit number the pattern is far too long to ever see. A quantum computer can find its length without listing the values, using Shor's algorithm. Everything after that is quick, ordinary arithmetic."),
     el("h2", "", "Why AES and SHA-256 survive"), search,
     el("h2", "", "What happens to each one"), fate,
     el("h2", "", "Timing"), timeline(), formal,
   );
   draw();
   addEventListener("resize", draw, { signal });
+  addEventListener("levelchange", draw, { signal });
 }
