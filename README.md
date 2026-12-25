@@ -24,3 +24,7 @@ npm run build   # type-check and bundle into dist/
 - `src/ui.ts`: shared controls and SVG helpers
 
 RSA, Diffie–Hellman, curves, lattices and codes use toy-sized numbers. AES-128 and SHA-256 are the real algorithms, but nothing here is safe for protecting data.
+
+## Deploying
+
+Hosted on Cloudflare Workers as a static site. `wrangler.jsonc` holds the settings. With the GitHub repo linked, every push to `main` runs `npm run build` and then `npx wrangler deploy`.
