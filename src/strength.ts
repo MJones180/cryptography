@@ -61,7 +61,7 @@ export function strengthChart(signal: AbortSignal): HTMLElement {
   };
   const key = el("div", "series");
   const simple = rich("p", "plain", "Higher is harder to break. Farther right means a longer key, which is slower and takes more space. The best place to be is top left.");
-  const formal = rich("p", "adv", "Security strength s means the best known attack costs about 2^s operations. RSA needs disproportionately longer keys because the number field sieve is sub-exponential, so each extra bit of modulus buys less. Curves follow s = n/2 (Pollard rho) and AES s = n. ML-KEM points are public-key sizes at the NIST category matching AES-128, 192 and 256. The quantum view applies Shor to RSA and curves, and counts Grover as a full halving, which overstates its practical effect.");
+  const formal = rich("p", "adv", "Security strength s means the best known attack costs about 2^s operations. RSA needs disproportionately longer keys because the number field sieve is sub-exponential, so each extra bit of modulus buys less. Curves follow s = n/2 (Pollard rho) and AES s = n. That puts 256-bit strength at a 512-bit curve, though the NIST curve used in practice, P-521, has 521 bits. ML-KEM points are public-key sizes at the NIST category matching AES-128, 192 and 256. The quantum view applies Shor to RSA and curves, and counts Grover as a full halving, which overstates its practical effect.");
   card.append(el("h2", "", "How strong is each key?"), simple, formal, controls, key, chart, note);
   drawToFit(chart, draw, signal);
   return card;

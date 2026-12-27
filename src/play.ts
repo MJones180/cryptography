@@ -351,7 +351,7 @@ export const PLAY: Record<string, Play[]> = {
           note.textContent = `The RSA key is ${Math.round(big / small)} times larger. The gap widens as you ask for more strength.`;
         };
         draw();
-        box.append(rich("p", "source", "Equivalent sizes from NIST SP 800‑57. A typical website uses 128-bit strength."));
+        box.append(rich("p", "source", "Equivalent sizes from NIST SP 800‑57. 256-bit strength needs a curve of at least 512 bits, and the standard one, P‑521, has 521. A typical website uses 128-bit strength."));
       },
     },
   ],
