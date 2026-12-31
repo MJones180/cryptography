@@ -41,7 +41,7 @@ export interface Viz {
   /** The quick explanation. */
   quick: string;
   facts: { used: string; lock: string; quantum: string };
-  more: { title: string; text: string; /** Shown at the advanced level only. */ advanced?: boolean }[];
+  more: { title: string; text: string; /** Shown at the advanced level only. */ advanced?: boolean; /** A page to read next: [id, label]. */ link?: [string, string] }[];
   mount(ctx: Ctx): void;
 }
 

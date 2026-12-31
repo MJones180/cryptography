@@ -14,9 +14,9 @@ const OTHERS: [title: string, rows: string[][]][] = [
     ["One-time pad", "Very rare", "Provably unbreakable, but the key must be truly random, as long as the message and never reused."],
   ]],
   ["Agreeing on keys and signing, like RSA and elliptic curves", [
-    ["ECDSA and Ed25519", "Very common", "Signatures from elliptic curves. They use the same jumps as the elliptic curve page."],
+    ["ECDSA and Ed25519", "Very common", "Signatures from elliptic curves. Ed25519, and ECDSA on P-256, are now being phased out. ECDSA on P-384 has a little longer."],
     ["ML-DSA (Dilithium)", "Growing", "The lattice signature standard, partner to ML-KEM."],
-    ["DSA", "Retired", "An older signature standard, replaced by ECDSA and Ed25519."],
+    ["DSA", "Retired", "An older signature standard. US agencies say to replace any that is left immediately."],
     ["ElGamal", "Rare", "Diffie–Hellman turned into encryption. Mostly seen in older PGP keys."],
     ["FN-DSA (Falcon)", "New", "A lattice signature chosen by NIST, with the final standard still pending. It has smaller output than ML-DSA, but is harder to implement safely."],
     ["HQC", "New", "Code-based key agreement, chosen in 2025 as a backup for ML-KEM. The final standard is still being written."],
@@ -34,7 +34,7 @@ const OTHERS: [title: string, rows: string[][]][] = [
   ["Special-purpose tools", [
     ["Zero-knowledge proofs", "Specialized", "Prove that you know something without revealing it. Mostly used in blockchains."],
     ["Homomorphic encryption", "Specialized", "Compute on data while it stays encrypted. Powerful, but slow."],
-    ["Pairing-based (BLS)", "Specialized", "Merges many signatures into one. Used by Ethereum."],
+    ["Pairing-based (BLS)", "Specialized", "Merges many signatures into one. Used by Ethereum. US agencies now list pairing curves among the most vulnerable."],
   ]],
 ];
 
@@ -53,9 +53,9 @@ export function others(main: HTMLElement): void {
 const NEEDS: [need: string, use: string, avoid: string, why: string, formal: string][] = [
   ["Store passwords", "Argon2id", "SHA-256 or MD5", "Password hashes should be slow, so that guessing is slow too.", "Argon2id is specified in RFC 9106. Its lower-memory option is 64 MiB, 3 passes and 4 lanes. Use a unique random 16-byte salt per password, store the parameters with the hash, and tune the cost to your hardware."],
   ["Encrypt files or messages with a shared key", "AES-256-GCM or ChaCha20-Poly1305", "AES in ECB mode", "Both choices also detect tampering. Each message needs a new one-time number, called a nonce.", "GCM takes a 96-bit nonce. With random nonces, stay below 2^32 messages per key (NIST SP 800-38D). XChaCha20-Poly1305 has a 192-bit nonce, so random ones are safe. Put headers in the associated data."],
-  ["Connect to a server safely", "TLS 1.3, through a standard library", "Designing your own protocol", "It already combines key agreement, signatures and encryption correctly.", "TLS 1.3 is RFC 8446. It allows only AEAD ciphers and forward-secret key exchange in full handshakes. Disable TLS 1.0 and 1.1, verify host names, and treat 0-RTT data as replayable."],
-  ["Agree on a key with someone", "X25519, plus ML-KEM-768 where available", "Sending the key itself", "Using both keeps you safe if either one is ever broken.", "Feed both shared secrets and the transcript into one KDF, as the X25519MLKEM768 group does. The result is secure if either part is. Neither side is authenticated until you add signatures or a MAC."],
-  ["Sign a file or message", "Ed25519", "A plain hash", "Anyone can recompute a hash. Only you can make your signature.", "Ed25519 (RFC 8032) derives its nonce deterministically, which removes ECDSA's nonce-reuse failure. Verifiers differ on edge cases, which matters for consensus systems. For quantum safety, use ML-DSA-65."],
+  ["Connect to a server safely", "TLS 1.3 with ML-KEM turned on, through a standard library", "Designing your own protocol", "It already combines key agreement, signatures and encryption correctly.", "TLS 1.3 is RFC 8446. It allows only AEAD ciphers and forward-secret key exchange in full handshakes. Disable TLS 1.0 and 1.1, verify host names, and treat 0-RTT data as replayable."],
+  ["Agree on a key with someone", "ML-KEM-768 together with X25519", "X25519 or P-256 alone", "Curves this size are being phased out on their own. Using both keeps you safe if either one is ever broken.", "Feed both shared secrets and the transcript into one KDF, as the X25519MLKEM768 group does. The result is secure if either part is. Neither side is authenticated until you add signatures or a MAC."],
+  ["Sign a file or message", "ML-DSA-65, or ECDSA with P-384 until your tools support it", "New Ed25519 or P-256 keys", "US agencies said in December 2026 to move off the smaller curves. A plain hash isn't enough either, because anyone can recompute one.", "ML-DSA is FIPS 204. NIST deprecated Ed25519 and P-256 in December 2026 and disallows them for new signatures after 2027. P-384 is acceptable through 2028. With ECDSA, use deterministic or hedged nonces (RFC 6979), because reusing one reveals the key."],
   ["Check that a download is intact", "SHA-256", "MD5 or SHA-1", "Compare it with the hash published by the source. People can forge matching files for the older two.", "This needs second-preimage resistance only when the publisher is honest, and collision resistance when they might not be. A hash served next to the file proves integrity, not origin. For origin, check a signature."],
   ["Prove a message came from someone sharing your key", "HMAC with SHA-256", "Hashing the key and message together", "The shortcut can be extended by an attacker. HMAC was designed to prevent that.", "HMAC (RFC 2104, FIPS 198-1) is a PRF under mild assumptions on the compression function, and stays sound despite length extension. Use a random key of at least 32 bytes and compare tags in constant time."],
   ["Keep something secret for decades", "AES-256, with keys agreed using ML-KEM", "RSA or elliptic curves alone", "Data recorded today could be decrypted by a future quantum computer.", "The threat is recording now and decrypting later, so key agreement needs to change first. Use ML-KEM-768 or 1024 in a hybrid with X25519. Signatures only need to be safe at the time they are checked."],
@@ -144,7 +144,7 @@ export function compare(main: HTMLElement, signal: AbortSignal): void {
   ], ["Scheme", "Job", "Relies on", "Public key", "What gets sent", "Quantum computer"]));
   main.replaceChildren(
     el("h1", "", "Side by side"),
-    rich("p", "lead", "All of these are about equally strong today: 128-bit security, meaning roughly 2^128 steps to break. The quantum-safe options take up more space: either the key or what gets sent is bigger."),
+    rich("p", "lead", "All of these are about equally strong today: 128-bit security, meaning roughly 2^128 steps to break with the best published attacks. US agencies now advise moving off curves of this size, such as X25519. The quantum-safe options take up more space: either the key or what gets sent is bigger."),
     strength, sizeChart(), card,
   );
 }

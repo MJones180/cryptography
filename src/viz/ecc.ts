@@ -21,15 +21,16 @@ export const ecc: Viz = {
   ownColors: { simple: [3, 4, 5], advanced: [3, 4, 5] },
   quick: "Start at a point on a curve and jump to a new point, over and over, by a simple drawing rule. Your private key is the number of jumps; your public key is where you land. Seeing the landing spot doesn't reveal how many jumps it took.",
   facts: {
-    used: "The default choice today: X25519 and ECDSA in HTTPS, passkeys, Apple and Android devices, Signal and Bitcoin.",
+    used: "Almost everywhere: X25519 and ECDSA in HTTPS, passkeys, Apple and Android devices, Signal and Bitcoin. US agencies now say to move off the smaller curves.",
     lock: "The elliptic curve discrete logarithm: given G and k × G, find k.",
     quantum: "Broken by a large quantum computer.",
   },
   more: [
+    { title: "Are they still safe?", text: "Nobody has published a break. But in December 2026, US agencies said to move off smaller curves such as Ed25519 and P-256. P-384 is still allowed for now, as a step toward quantum-safe algorithms.", link: ["curves", "Which curves are safe?"] },
     { title: "How it relates to Diffie–Hellman", text: "It's the same exchange with a different kind of step. Diffie–Hellman multiplies numbers; this jumps along a curve. Curve jumps are harder to undo, so the keys can be far smaller." },
-    { title: "How big are the real numbers?", text: "Real curves use a prime of about 77 digits (256 bits). The best known attack takes about 2^128 steps. A 32-byte curve key is roughly as strong as a 384-byte RSA key." },
+    { title: "How big are the real numbers?", text: "Real curves use a prime of about 77 digits (256 bits). The best published attack takes about 2^128 steps. A 32-byte curve key is roughly as strong as a 384-byte RSA key." },
     { title: "The names you'll see", text: "ECDH and X25519 agree on keys. ECDSA and Ed25519 make signatures. P-256, secp256k1 (Bitcoin) and Curve25519 are particular curves." },
-    { title: "What can go wrong", text: "ECDSA needs a fresh random number for every signature. Sony reused one on the PlayStation 3, and that exposed its private signing key. Ed25519 avoids the problem by design." },
+    { title: "What can go wrong", text: "ECDSA needs a fresh random number for every signature. Sony reused one on the PlayStation 3, and that exposed its private signing key. Ed25519 avoids that problem by design, though its smaller size means it is now being phased out." },
   ],
   mount(ctx) {
     const name = (advanced: string, simple: string) => (level() === "simple" ? simple : advanced);

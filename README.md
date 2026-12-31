@@ -17,6 +17,7 @@ npm run build   # type-check and bundle into dist/
 - `src/scene.ts`: people joined by lines with messages between them, the look shared by the demos
 - `src/simple.ts`: step pictures for the Simple level (tiles, envelopes, padlocks, paint pots, dials)
 - `src/quantum.ts`: the quantum computers page
+- `src/curves.ts`: which curves are safe, with NIST's phase-out dates (check these when NIST updates them)
 - `src/handshake.ts`: the website connection on the start page
 - `src/play.ts`: the hands-on extras, such as cracking a key or mining a block
 - `src/quiz.ts`: the questions on each page

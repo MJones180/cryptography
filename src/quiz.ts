@@ -13,6 +13,7 @@ export const QUIZ: Record<string, Quiz[]> = {
   "elliptic-curves": [
     { ask: "What is the private key?", options: ["The starting point", "The number of jumps", "The landing point"], answer: 1, why: "The start and the landing point are public. The number of jumps is the secret." },
     { ask: "Why do people prefer it over RSA?", options: ["Smaller keys for the same strength", "Quantum computers can't break it", "It needs no secret"], answer: 0, why: "A 32-byte curve key matches a 384-byte RSA key. Quantum computers would break both." },
+    { ask: "Why might P-384 last longer than Ed25519?", options: ["Quantum computers can't break it", "It's bigger, so there's more margin", "It can't be misused"], answer: 1, why: "Counting the jumps takes far longer on a bigger curve. A large quantum computer would still break both." },
   ],
   aes: [
     { ask: "Who has the key?", options: ["Only the receiver", "Both sides, and nobody else", "Everyone"], answer: 1, why: "AES is symmetric: the same key encrypts and decrypts." },

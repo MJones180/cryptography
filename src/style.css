@@ -430,6 +430,11 @@ svg .trend { stroke: var(--s); stroke-width: 3; } .mark { fill: var(--s); stroke
 .promo p { max-width: none; margin: 0; font: 700 clamp(21px, 2.6vw, 26px)/1.4 var(--display); text-wrap: balance; }
 
 main > .card { margin-top: 24px; }
+.dates { margin-top: 28px; } .dates h3 { margin: 22px 0 8px; font-size: 19px; } .dates > div { display: flex; gap: 3px; }
+.dates span { flex: 1 1 0; padding: 10px 12px; border-radius: 8px; line-height: 1.25; } .dates :is(b, small) { display: block; } .dates small { font-size: 16px; }
+.dates span { color: #00364D; } .dates .fine { background: #BFE3D8; } .dates .risky { background: #FFFFFF; } .dates .stop { background: #FFC9AD; }
+.trio { grid-template-columns: repeat(3, 1fr); }
+.bars i.weak { background: var(--secret); }
 table { width: 100%; border-collapse: collapse; font-size: 17px; }
 .card h2 + table { margin-top: 12px; }
 th, td { padding: 12px 18px 12px 0; text-align: left; vertical-align: top; border-top: 1px solid var(--line); }
@@ -465,7 +470,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   .panel { scroll-margin-top: 72px; }
 }
 @media (max-width: 640px) {
-  .more, .jobs { grid-template-columns: minmax(0, 1fr); }
+  .more, .jobs, .trio { grid-template-columns: minmax(0, 1fr); }
   main { padding: 48px 20px; } .panel { padding: 32px 18px; margin-inline: -8px; }
   .card { padding: 22px 20px; border-radius: 24px; }
   .steps li { padding: 78px 20px 22px; } .steps li::before { left: 20px; top: 20px; }
@@ -507,6 +512,7 @@ tr:first-child > * { border-top: 0; font-size: 15px; }
   th, td { display: block; border: 0; padding: 2px 0; width: auto !important; }
   td::before { content: attr(data-label) ": "; font-weight: 500; }
   .others td::before { content: none; }
+  .dates > div { flex-direction: column; } .dates span { display: flex; justify-content: space-between; gap: 12px; }
 }
 @media (max-width: 370px) { .scene { grid-template-columns: 84px 1fr 84px; } .disc { width: 72px; height: 72px; } .wire { height: 72px; margin-inline: -4px; } .wire::before { top: 34px; } .wire::after { top: 28px; } .message { padding: 6px 8px; font-size: 14px; } .message svg { display: none; } .end h3 { font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { *, *::before { transition: none !important; animation: none !important; } }

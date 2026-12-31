@@ -6,6 +6,7 @@ import { ACRONYMS, acronymsIn } from "./glossary";
 import { level, levelSwitch, setLevel } from "./level";
 import { LEVELS, SIMPLE_CAPTIONS, SIMPLE_PLAYS, SIMPLE_TITLES } from "./levels";
 import { icon } from "./icons";
+import { curves } from "./curves";
 import { choose, compare, glossary, others, start } from "./pages";
 import { PLAY } from "./play";
 import { quantum } from "./quantum";
@@ -22,6 +23,7 @@ const PAGES: Record<string, { name: string; note: string; show: (main: HTMLEleme
   start: { name: "Start here", note: "How they fit together", show: start },
   choose: { name: "Which one do I need?", note: "Good choices by task", show: choose },
   quantum: { name: "Quantum computers", note: "What they would break", show: quantum },
+  curves: { name: "Which curves are safe?", note: "Ed25519, P-256 and P-384", show: curves },
   others: { name: "Other algorithms", note: "And how often they're used", show: others },
   compare: { name: "Side by side", note: "Sizes and quantum safety", show: compare },
   glossary: { name: "Glossary", note: "Short names and terms", show: glossary },
@@ -128,6 +130,11 @@ function show(viz: Viz, first: number): void {
   more.append(...viz.more.map((n) => {
     const card = el("div", `card${n.advanced ? " adv" : ""}`);
     card.append(el("h3", "", n.title), rich("p", "", n.text));
+    if (n.link) {
+      const a = el("a", "why-link", n.link[1]) as HTMLAnchorElement;
+      a.href = `#${n.link[0]}`;
+      card.append(a);
+    }
     return card;
   }));
   const at = VIZZES.indexOf(viz);
@@ -301,7 +308,7 @@ const page = (id: string) => link(id, PAGES[id].name, PAGES[id].note);
 group("", "", [page("start")]);
 for (const [title, cls] of [["Used everywhere", "everywhere"], ["New and growing", "growing"], ["Less common", "rare"]])
   group(title, cls, VIZZES.filter((v) => v.group === title).map((v) => link(v.id, v.name, v.job)));
-group("Reference", "", ["choose", "quantum", "others", "compare", "glossary"].map(page));
+group("Reference", "", ["choose", "curves", "quantum", "others", "compare", "glossary"].map(page));
 
 // On small screens the menu is one long row. An arrow at each end shows that there is more, and moves along it.
 // Screen readers and keyboards skip the arrows, since every link can be reached directly.
